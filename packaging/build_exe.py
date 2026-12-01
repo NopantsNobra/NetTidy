@@ -62,8 +62,22 @@ def check_prerequisites() -> str:
         line for line in status.splitlines()
         if line.strip() and not line.startswith(ignored_prefixes)
     ]
-    if unexpected:
-        raise SystemExit("构建前工作树有未提交改动，拒绝构建：\n" + "\n".join(unexpected[:10]))
+    # .bat 在 Windows 上受 core.autocrlf=true 影响，checkout 后索引常显示
+    # ' M' 但内容完全相同。不能无脑忽略——必须用 --ignore-space-at-eol 复核
+    # 确认确为纯行尾差异，否则真实内容改动会漏过构建闸门。
+    residual = []
+    for line in unexpected:
+        path = line[3:].strip()
+        if path.lower().endswith(".bat"):
+            diff = subprocess.run(
+                ["git", "diff", "--ignore-space-at-eol", "--", path],
+                cwd=ROOT, capture_output=True, text=True,
+            ).stdout
+            if not diff.strip():
+                continue
+        residual.append(line)
+    if residual:
+        raise SystemExit("构建前工作树有未提交改动，拒绝构建：\n" + "\n".join(residual[:10]))
     return version
 
 

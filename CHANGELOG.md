@@ -2,6 +2,10 @@
 
 版本历史；当前状态及待验收项目见 [ROADMAP](ROADMAP.md)。
 
+## 2026-12-01
+
+- **EXE 重建（v1.14.0，未验收）**：最新源码重新打包，10.174 MiB / SHA256 `df1f420fe9f09019d0c8562f8f290bc10b413591b2b66c3970e9aa3c48e00afc`；manifest longPathAware 存在、health 200；EXE 生成的计划报告内嵌 `app_version=1.14.0` / `rule_version=P0-R0-R5-R6-v5`。构建脚本修正 autocrlf 假 M 的复核逻辑（纯行尾差异才忽略）。干净机/VM 抽样与出站追踪仍待管理员环境，不宣称验收通过。
+
 ## 2026-11-27 审计整改
 
 - **1.14.0**：保存计划严格等价校验、异常 traceback、Windows 长路径/ADS 测试、健康检查与 PDF 测试、开发期静态检查及文档治理。
