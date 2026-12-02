@@ -165,16 +165,41 @@ pre{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);bor
   *,*::before,*::after{animation-duration:.01ms!important;transition:none!important}
   .pfill.indeterminate{width:40%!important;animation:none}
 }
+
+.workspace-panel{border-top:3px solid #d5e6dd}
+.workspace-flow{display:grid;grid-template-columns:minmax(0,1.35fr) 26px minmax(220px,1fr) 26px minmax(220px,1fr);align-items:stretch;gap:10px;margin-top:14px}
+.flow-node{min-width:0;padding:14px;border:1px solid var(--line);border-radius:9px;background:var(--soft)}
+.source-node{background:#f4f8f5}
+.flow-step{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.flow-step span{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#dcebe3;color:#245342;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.flow-step strong{font-size:13px}
+.flow-arrow{display:grid;place-items:center;color:#56776a;font-size:20px;font-weight:600}
+.flow-node label{display:block;margin-bottom:4px}
+.flow-node input,.flow-node select{width:100%;min-width:0}
+.flow-node .roothint,.flow-node .output-hint{min-height:0;margin:5px 0 0;font-size:12px}
+.flow-node #modeHint{min-height:0;margin:5px 0 10px;line-height:1.45}
+.flow-node label[for=execMode]{margin-top:10px}
+.flow-node input:disabled{background:#edf1ef;color:var(--mute);cursor:not-allowed}
+.steps{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:12px 2px 0;color:var(--mute);font-size:12px}
+.steps span{display:flex;align-items:center;gap:6px}
+.steps b{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--accent);color:#245342;font-size:11px}
+@media(max-width:1050px){.workspace-flow{grid-template-columns:minmax(0,1fr);gap:7px}.flow-arrow{height:14px;transform:rotate(90deg);font-size:16px}.flow-node{padding:12px 14px}.flow-step{margin-bottom:8px}}
+@media(max-width:700px){.workspace-flow{margin-top:10px}.flow-node{padding:11px}.steps{gap:8px 14px}.flow-node label[for=execMode]{margin-top:8px}}
 </style>
 </head>
 <body>
 <header><div class="masthead"><div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="#edf7f1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h9l3 3h12v12H4z"/><path d="M7 7h8l3 3h7M9 18h14M9 22h9"/></svg></div><div><h1>理巢 <span>NestTidy</span></h1><p>本地文件整理工作台 · 先预览，再执行</p></div></div><span class="local-state">本地离线 · 试运行只读</span></div></header>
 <main>
 <div class="tabs" id="tabs"><span class="tab active" role="tab" tabindex="0" aria-selected="true" id="tab-preview" aria-controls="panel-preview" data-tab="preview"><b>整理预览</b><small>看清会怎么变，再执行</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-dup" aria-controls="panel-dup" data-tab="dup"><b>重复文件</b><small>两阶段比对，点选删除</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-repair" aria-controls="panel-repair" data-tab="repair"><b>权限修复</b><small>只读 / 隐藏 / 网络标记</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-diag" aria-controls="panel-diag" data-tab="diag"><b>诊断信息</b><small>异常项、规则、历史</small></span></div>
-<section aria-labelledby="workspaceTitle"><div class="workspace-heading"><h2 id="workspaceTitle">工作目录</h2><small>四个功能页共享源目录</small></div><div class="row workspace-fields"><div><label for="root">源目录</label><input type="text" id="root" placeholder="把文件夹路径粘贴到这里，例如 F:\\私人定制\\【系列作品】" autocomplete="off" spellcheck="false"><p class="roothint" id="rootHint"></p></div><div><label for="mode">整理单位（仅整理预览）</label><select id="mode"><option value="batch">批量：子文件夹各自成包</option><option value="single">单个：整个文件夹算一包</option></select></div></div>
-  <p class="steps" id="steps">三步上手：<b>①</b> 粘贴或拖入源目录路径 → <b>②</b> 点「试运行」看对照表 → <b>③</b> 确认执行（原地整理可撤销，复制模式不动源目录）。</p>
-  <p class="muted" id="modeHint"></p>
-  <div class="row output-fields"><div><label for="execMode">执行方式</label><select id="execMode"><option value="move">原地整理</option><option value="copy">复制到输出目录</option></select></div><div><label for="output">输出目录（复制模式使用）</label><input type="text" id="output" placeholder="例如 F:\\私人定制\\理巢输出_20261118" spellcheck="false"></div></div></section>
+<section class="workspace-panel" aria-labelledby="workspaceTitle"><div class="workspace-heading"><h2 id="workspaceTitle">工作目录</h2><small>四个功能页共享源目录</small></div>
+  <div class="workspace-flow">
+    <div class="flow-node source-node"><div class="flow-step"><span>01</span><strong>选择源目录</strong></div><label for="root">源目录</label><input type="text" id="root" placeholder="把文件夹路径粘贴到这里，例如 F:\\私人定制\\【系列作品】" autocomplete="off" spellcheck="false"><p class="roothint" id="rootHint"></p></div>
+    <span class="flow-arrow" aria-hidden="true">→</span>
+    <div class="flow-node process-node"><div class="flow-step"><span>02</span><strong>设置整理方式</strong></div><label for="mode">整理单位（仅整理预览）</label><select id="mode"><option value="batch">批量：子文件夹各自成包</option><option value="single">单个：整个文件夹算一包</option></select><p class="muted" id="modeHint"></p><label for="execMode">执行方式</label><select id="execMode"><option value="move">原地整理</option><option value="copy">复制到输出目录</option></select></div>
+    <span class="flow-arrow" aria-hidden="true">→</span>
+    <div class="flow-node destination-node"><div class="flow-step"><span>03</span><strong>确认输出位置</strong></div><label for="output">输出目录</label><input type="text" id="output" placeholder="例如 F:\\私人定制\\理巢输出_20261118" spellcheck="false" disabled aria-describedby="outputHint"><p id="outputHint" class="muted output-hint">原地整理会直接在源目录内调整文件位置。</p></div>
+  </div>
+  <div class="steps" id="steps"><span><b>1</b> 试运行，检查文件对照表</span><span><b>2</b> 确认方案后执行</span><span class="muted">试运行只读，不会改动磁盘文件</span></div></section>
 <div class="msgbar" id="msgbar" role="status" aria-live="polite"><span class="muted" id="msg">粘贴源目录路径后点「试运行」——试运行只读，不会改动磁盘上的任何东西。</span></div>
 <div class="panel" id="panel-preview" role="tabpanel" aria-labelledby="tab-preview"><section><h2>整理预览</h2>
   <div class="bar"><button onclick="makePlan()">试运行</button><button class="secondary" onclick="exportReport()">导出报告文件</button><button class="secondary" onclick="makeManual()">生成 PDF 手册</button><span class="sp"></span></div>
@@ -839,7 +864,15 @@ document.addEventListener('change', e=>{if(e.target&&e.target.classList.contains
 function reveal(path, select){ api('/api/reveal',{path:path,select:!!select}).catch(e=>say(e.message,true)); }
 document.addEventListener('dblclick', e=>{ const el = e.target.closest('[data-open]'); if(el){ e.preventDefault(); reveal(el.dataset.open,false); } });
 document.addEventListener('contextmenu', e=>{ const el = e.target.closest('[data-pick]'); if(el){ e.preventDefault(); reveal(el.dataset.pick,true); } });
-execMode.addEventListener('change', ()=>{ if(lastPlan && lastPlan.display) updateExecPanel(lastPlan.display.readable); });
+function updateWorkspaceMode(){
+  const copying = execMode.value === 'copy';
+  output.disabled = !copying;
+  document.getElementById('outputHint').textContent = copying
+    ? '整理后的文件将复制到这里，源目录内容保持不变。'
+    : '原地整理会直接在源目录内调整文件位置。';
+}
+execMode.addEventListener('change', ()=>{ updateWorkspaceMode(); if(lastPlan && lastPlan.display) updateExecPanel(lastPlan.display.readable); });
+updateWorkspaceMode();
 fetch('/api/health').then(r=>r.json()).then(rows=>{ document.getElementById('health').innerHTML = table(rows,['name','ok','detail'],['检查项','结果','详情']); });
 fetch('/api/config').then(r=>r.json()).then(cfg=>{
   if(!cfg.selected_root) return;
