@@ -220,6 +220,28 @@ server.serve_forever()
   assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),true,'narrow layout must not overflow document');
   const mobileTargets=await evaluate("['#root','#mode','#execMode','#panel-preview button'].map(sel=>parseFloat(getComputedStyle(document.querySelector(sel)).minHeight))");
   assert.equal(mobileTargets.every(h=>h>=44),true,'narrow primary controls should have 44px targets');
+  const workspaceState=await evaluate(`(()=>{
+    const output=document.getElementById('output'),mode=document.getElementById('execMode');
+    const moveDisabled=output.disabled;
+    mode.value='copy';mode.dispatchEvent(new Event('change'));
+    const copyEnabled=!output.disabled,copyHint=document.getElementById('outputHint').textContent;
+    mode.value='move';mode.dispatchEvent(new Event('change'));
+    return {moveDisabled,copyEnabled,moveDisabledAgain:output.disabled,
+      moveHint:document.getElementById('outputHint').textContent,copyHint};
+  })()`);
+  assert.deepEqual(workspaceState,{moveDisabled:true,copyEnabled:true,moveDisabledAgain:true,
+    moveHint:'原地整理会直接在源目录内调整文件位置。',
+    copyHint:'整理后的文件将复制到这里，源目录内容保持不变。'});
+  const flowBounds=await evaluate(`(()=>{
+    const nodes=[...document.querySelectorAll('.workspace-flow .flow-node')].map(el=>{
+      const r=el.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width};
+    });
+    return {nodes,viewport:innerWidth,doc:document.documentElement.scrollWidth};
+  })()`);
+  assert.equal(flowBounds.nodes.length,3);
+  assert.equal(flowBounds.doc<=flowBounds.viewport+1,true,'workspace flow should fit narrow viewport');
+  assert.ok(flowBounds.nodes.every(n=>n.width>0&&n.left>=0&&n.right<=flowBounds.viewport+1));
+
 
   assert.equal(await evaluate("document.getElementById('preview').scrollWidth > document.getElementById('preview').clientWidth"),true,'preview should scroll inside its own region');
   await screenshot('narrow-start');
