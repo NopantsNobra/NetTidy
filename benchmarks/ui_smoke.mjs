@@ -218,6 +218,9 @@ server.serve_forever()
   await evaluate("setTab('preview');window.scrollTo(0,0)");
   await sleep(250);
   assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),true,'narrow layout must not overflow document');
+  const mobileTargets=await evaluate("['#root','#mode','#execMode','#panel-preview button'].map(sel=>parseFloat(getComputedStyle(document.querySelector(sel)).minHeight))");
+  assert.equal(mobileTargets.every(h=>h>=44),true,'narrow primary controls should have 44px targets');
+
   assert.equal(await evaluate("document.getElementById('preview').scrollWidth > document.getElementById('preview').clientWidth"),true,'preview should scroll inside its own region');
   await screenshot('narrow-start');
   await evaluate("document.getElementById('previewSection').scrollIntoView()");
