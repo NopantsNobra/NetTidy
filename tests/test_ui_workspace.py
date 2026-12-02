@@ -29,6 +29,16 @@ class WorkspaceVisualContractTests(unittest.TestCase):
         self.assertIn("input[type=text]::placeholder{color:var(--placeholder)}", INDEX_HTML)
         self.assertIn("button:disabled{background:#e3e9e6;color:var(--disabled-ink)", INDEX_HTML)
 
+    def test_workspace_flow_and_copy_destination_state(self):
+        for marker in ('class="workspace-flow"', 'class="flow-node source-node"',
+                       'class="flow-node process-node"', 'class="flow-node destination-node"',
+                       'aria-describedby="outputHint"', "function updateWorkspaceMode()",
+                       "output.disabled = !copying", "原地整理会直接在源目录内调整文件位置",
+                       "整理后的文件将复制到这里，源目录内容保持不变"):
+            self.assertIn(marker, INDEX_HTML)
+        self.assertIn("grid-template-columns:minmax(0,1.35fr) 26px minmax(220px,1fr) 26px minmax(220px,1fr)", INDEX_HTML)
+        self.assertIn("@media(max-width:1050px){.workspace-flow{grid-template-columns:minmax(0,1fr)}", INDEX_HTML)
+
     def test_large_preview_keeps_bounded_scroll_and_pagination(self):
         for marker in ('max-height:60vh', 'overflow:auto', '.scrollbox th{position:sticky',
                        'min-width:800px;table-layout:fixed', '/api/plan/rows', 'PREVIEW_PAGE = 80',
