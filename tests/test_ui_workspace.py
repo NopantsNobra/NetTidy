@@ -19,6 +19,10 @@ class WorkspaceVisualContractTests(unittest.TestCase):
                        "confirmText:'确认原地整理', danger:true"):
             self.assertIn(marker, INDEX_HTML)
 
+    def test_path_placeholder_meets_text_contrast_baseline(self):
+        self.assertIn("--placeholder: #63746d", INDEX_HTML)
+        self.assertIn("input[type=text]::placeholder{color:var(--placeholder)}", INDEX_HTML)
+
     def test_large_preview_keeps_bounded_scroll_and_pagination(self):
         for marker in ('max-height:60vh', 'overflow:auto', '.scrollbox th{position:sticky',
                        'min-width:800px;table-layout:fixed', '/api/plan/rows', 'PREVIEW_PAGE = 80',
