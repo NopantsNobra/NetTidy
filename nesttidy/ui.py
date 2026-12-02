@@ -150,6 +150,9 @@ pre{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);bor
   .local-state{display:none}
   header p{font-size:11px}
   .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  input:not([type=checkbox]),select,button{min-height:44px}
+  button.chip{min-height:44px}
+  .preview-nav input[type=number]{min-height:44px}
   .tab{padding:9px 10px}
   .tab small{font-size:11px}
   .card b{font-size:21px}
