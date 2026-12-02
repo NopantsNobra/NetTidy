@@ -23,9 +23,11 @@ class WorkspaceVisualContractTests(unittest.TestCase):
         self.assertIn("input:not([type=checkbox]),select,button{min-height:44px}", INDEX_HTML)
         self.assertIn(".preview-nav input[type=number]{min-height:44px}", INDEX_HTML)
 
-    def test_path_placeholder_meets_text_contrast_baseline(self):
+    def test_placeholder_and_disabled_text_use_contrast_tokens(self):
         self.assertIn("--placeholder: #63746d", INDEX_HTML)
+        self.assertIn("--disabled-ink: #53645c", INDEX_HTML)
         self.assertIn("input[type=text]::placeholder{color:var(--placeholder)}", INDEX_HTML)
+        self.assertIn("button:disabled{background:#e3e9e6;color:var(--disabled-ink)", INDEX_HTML)
 
     def test_large_preview_keeps_bounded_scroll_and_pagination(self):
         for marker in ('max-height:60vh', 'overflow:auto', '.scrollbox th{position:sticky',
