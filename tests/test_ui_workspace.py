@@ -37,7 +37,7 @@ class WorkspaceVisualContractTests(unittest.TestCase):
                        "整理后的文件将复制到这里，源目录内容保持不变"):
             self.assertIn(marker, INDEX_HTML)
         self.assertIn("grid-template-columns:minmax(0,1.35fr) 26px minmax(220px,1fr) 26px minmax(220px,1fr)", INDEX_HTML)
-        self.assertIn("@media(max-width:1050px){.workspace-flow{grid-template-columns:minmax(0,1fr)}", INDEX_HTML)
+        self.assertIn("@media(max-width:1050px){.workspace-flow{grid-template-columns:minmax(0,1fr);", INDEX_HTML)
 
     def test_large_preview_keeps_bounded_scroll_and_pagination(self):
         for marker in ('max-height:60vh', 'overflow:auto', '.scrollbox th{position:sticky',
