@@ -19,6 +19,10 @@ class WorkspaceVisualContractTests(unittest.TestCase):
                        "confirmText:'确认原地整理', danger:true"):
             self.assertIn(marker, INDEX_HTML)
 
+    def test_narrow_controls_keep_touch_targets(self):
+        self.assertIn("input:not([type=checkbox]),select,button{min-height:44px}", INDEX_HTML)
+        self.assertIn(".preview-nav input[type=number]{min-height:44px}", INDEX_HTML)
+
     def test_path_placeholder_meets_text_contrast_baseline(self):
         self.assertIn("--placeholder: #63746d", INDEX_HTML)
         self.assertIn("input[type=text]::placeholder{color:var(--placeholder)}", INDEX_HTML)
