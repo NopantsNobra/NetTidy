@@ -17,7 +17,7 @@ INDEX_HTML = """<!doctype html>
   --canvas: #f3f5f4; --surface: #fff; --soft: #f6f8f7;
   --line: #dce4e0; --ink: #172d29; --mute: #586b65;
   --ok: #166451; --ok-hover: #104d3e; --accent: #e7f2ed;
-  --bad: #a32932; --warn: #86540a; --focus: #177c72;
+  --bad: #a32932; --warn: #86540a; --focus: #177c72; --placeholder: #63746d;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--canvas);color:var(--ink);font-size:14px;line-height:1.6}
@@ -38,7 +38,7 @@ h3{font-size:14px;margin:16px 0 8px;font-weight:650}
 p{overflow-wrap:anywhere}
 label{display:block;font-weight:600;margin:9px 0 5px;font-size:13px}
 input[type=text],select{width:100%;min-width:0;padding:10px 12px;border:1px solid #bfcfc8;border-radius:7px;background:#fff;color:var(--ink);font:inherit;font-size:13px}
-input[type=text]::placeholder{color:#71837c}
+input[type=text]::placeholder{color:var(--placeholder)}
 input[type=checkbox]{accent-color:var(--ok);width:16px;height:16px;vertical-align:middle}
 button{font:inherit;font-size:13px;font-weight:600;line-height:1.4;padding:9px 14px;min-height:36px;border:1px solid transparent;border-radius:7px;background:var(--ok);color:#fff;cursor:pointer;margin:4px 6px 4px 0;transition:background .12s,border-color .12s}
 button:hover:not(:disabled){background:var(--ok-hover)}
