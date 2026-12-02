@@ -17,7 +17,7 @@ INDEX_HTML = """<!doctype html>
   --canvas: #f3f5f4; --surface: #fff; --soft: #f6f8f7;
   --line: #dce4e0; --ink: #172d29; --mute: #586b65;
   --ok: #166451; --ok-hover: #104d3e; --accent: #e7f2ed;
-  --bad: #a32932; --warn: #86540a; --focus: #177c72; --placeholder: #63746d;
+  --bad: #a32932; --warn: #86540a; --focus: #177c72; --placeholder: #63746d; --disabled-ink: #53645c;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--canvas);color:var(--ink);font-size:14px;line-height:1.6}
@@ -46,7 +46,7 @@ button.secondary,button.ghost{background:var(--surface);border-color:#cbd8d2;col
 button.secondary:hover:not(:disabled),button.ghost:hover:not(:disabled){background:var(--accent);border-color:#9ebcb0}
 button.danger{background:var(--bad);color:#fff}
 button.danger:hover:not(:disabled){background:#81212a}
-button:disabled{background:#e3e9e6;color:#64746d;border-color:#d6dfda;cursor:not-allowed;opacity:1}
+button:disabled{background:#e3e9e6;color:var(--disabled-ink);border-color:#d6dfda;cursor:not-allowed;opacity:1}
 button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 table{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);font-size:12.5px}
 th,td{padding:9px 10px;border-bottom:1px solid #e9eeeb;text-align:left;vertical-align:top;overflow-wrap:anywhere}
