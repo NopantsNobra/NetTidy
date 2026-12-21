@@ -50,4 +50,4 @@ v1.14.0, rule version `P0-R0-R5-R6-v5`. Windows and Chromium CI pass on both sup
 - [Roadmap](ROADMAP.md) — acceptance status, performance experiments and outstanding work
 - [Changelog](CHANGELOG.md) · [Commit history](https://github.com/NopantsNobra/NetTidy/commits/main)
 
-Maintained by 服雲 as a personal project and licensed under the [MIT License](LICENSE) (Copyright © 2025-2026 服雲). Author: [github.com/NopantsNobra](https://github.com/NopantsNobra); repository: [github.com/NopantsNobra/NetTidy](https://github.com/NopantsNobra/NetTidy).
+Maintained by 服雲 as a personal project and licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) (Copyright © 2025-2026 服雲). Author: [github.com/NopantsNobra](https://github.com/NopantsNobra); repository: [github.com/NopantsNobra/NetTidy](https://github.com/NopantsNobra/NetTidy).

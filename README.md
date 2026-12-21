@@ -50,4 +50,4 @@ v1.14.0，规则版本 `P0-R0-R5-R6-v5`。Windows 双版本与 Chromium 回归�
 - [路线图](ROADMAP.md) — 验收状态、性能实验与待办
 - [版本记录](CHANGELOG.md) · [提交历史](https://github.com/NopantsNobra/NetTidy/commits/main)
 
-本项目由服雲个人维护，以 [MIT License](LICENSE) 授权（Copyright © 2025-2026 服雲）。作者主页：[github.com/NopantsNobra](https://github.com/NopantsNobra)；仓库：[github.com/NopantsNobra/NetTidy](https://github.com/NopantsNobra/NetTidy)。
+本项目由服雲个人维护，以 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) 授权（Copyright © 2025-2026 服雲）。作者主页：[github.com/NopantsNobra](https://github.com/NopantsNobra)；仓库：[github.com/NopantsNobra/NetTidy](https://github.com/NopantsNobra/NetTidy)。
