@@ -117,7 +117,9 @@ def _record_recreated_root(log: Path, item: dict, folder: Path, recreated: dict)
     recreated[(folder, original)] = tuple(actual)
 
 
-def undo_transaction(transaction_log: str, progress=None) -> list[UndoResult]:
+def undo_transaction(transaction_log: str, progress=None, *, dry_run: bool = False) -> list[UndoResult]:
+    """按事务日志逆向恢复。`dry_run=True` 只做同一套安全校验并报告「将会怎样」，不删、不建、不移动任何东西，
+    也不收走日志——撤销前预检用它，让撤销和试运行一样可预览。"""
     path = Path(transaction_log).resolve()
     if not path.exists():
         raise FileNotFoundError(f"事务日志不存在: {path}")
@@ -191,8 +193,9 @@ def undo_transaction(transaction_log: str, progress=None) -> list[UndoResult]:
                         _undo_path(str(folder), scope)
                         _verify_undo_scope(item, recreated)
                         _verify_created_directory(folder, item)
-                        folder.rmdir()
-                        results.append(UndoResult(action, str(folder), "", "ok", "已删除整理时新建的空文件夹"))
+                        if not dry_run:
+                            folder.rmdir()
+                        results.append(UndoResult(action, str(folder), "", "ok", "将删除整理时新建的空文件夹" if dry_run else "已删除整理时新建的空文件夹"))
             except (OSError, ValueError, RuntimeError) as exc:
                 results.append(UndoResult(action, str(folder), "", "failed", f"撤销目录失败: {exc}"))
             continue
@@ -209,6 +212,8 @@ def undo_transaction(transaction_log: str, progress=None) -> list[UndoResult]:
                 _verify_undo_scope(item, recreated, allow_missing_root=restoring_root)
                 if folder.is_dir():
                     results.append(UndoResult(action, raw, "", "ok", "目录本来就在，无需重建"))
+                elif dry_run:
+                    results.append(UndoResult(action, raw, "", "ok", "将重建被删除的空目录"))
                 else:
                     folder.mkdir(parents=True)
                     _record_recreated_root(path, item, folder, recreated)
@@ -243,28 +248,33 @@ def undo_transaction(transaction_log: str, progress=None) -> list[UndoResult]:
             _undo_path(str(target), scope if action == "move" else None)
             _verify_undo_scope(item, recreated)
             _verify_file_fingerprint(target, item)
-            source.parent.mkdir(parents=True, exist_ok=True)
+            if not dry_run:
+                source.parent.mkdir(parents=True, exist_ok=True)
             _undo_path(str(source), scope)
             _undo_path(str(target), scope if action == "move" else None)
             _verify_undo_scope(item, recreated)
             _verify_file_fingerprint(target, item)
             if source.exists() or source.is_symlink():
                 raise FileExistsError(f"原路径已存在: {source}")
-            if action == "move" and os.name == "nt":
-                os.rename(target, source)
-            else:
-                shutil.move(str(target), str(source))
+            if not dry_run:
+                if action == "move" and os.name == "nt":
+                    os.rename(target, source)
+                else:
+                    shutil.move(str(target), str(source))
         except (OSError, ValueError, RuntimeError) as exc:
             results.append(UndoResult(action, str(source), str(target), "failed", f"撤销移动失败: {exc}"))
             continue
-        if action == "quarantine":
+        if dry_run:
+            message = "将从隔离区放回原路径" if action == "quarantine" else "将移动回原路径"
+        elif action == "quarantine":
             message = "已从隔离区放回原路径" if item.get("status") == "done" else "日志缺 done，按现场状态放回"
         else:
             message = "已移动回原路径" if item.get("status") == "done" else "日志缺 done，按现场状态回收"
         results.append(UndoResult(action, str(source), str(target), "ok", message))
     if invalid_rows:
         results.append(UndoResult("journal", str(path), "", "failed", f"日志含 {invalid_rows} 条无法确认的记录，已保留原日志"))
-    _retire_log(path, results)
+    if not dry_run:
+        _retire_log(path, results)
     return results
 
 

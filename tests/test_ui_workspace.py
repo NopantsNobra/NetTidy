@@ -36,6 +36,15 @@ class WorkspaceVisualContractTests(unittest.TestCase):
                        '仅显示有文件换位置的目录', '仅显示有文件改名的目录'):
             self.assertIn(marker, INDEX_HTML, marker)
 
+    def test_v117_duplicate_and_recovery_contracts(self):
+        """v1.17.0：保留建议、分组卡片、撤销前预检、恢复中心、续跑入口、目录树点选过滤。"""
+        for marker in ('id="keepPolicy"', 'id="keepRoot"', 'applyKeepPolicy(', '/api/duplicates/keep-policy',
+                       '建议保留', 'row-action', '打开保留项位置', '高级：彻底删除（不可撤销）',
+                       '/api/undo-preview', '撤销前预检', '可恢复：', '无法恢复：',
+                       'id="recoveryCenter"', 'recovery-legend', 'data-history-resume', 'resumeTask(', '预检并撤销',
+                       'data-dir=', 'setDirFilter(', "chip.id='dirChip'", 'dirFilter', '只看目录'):
+            self.assertIn(marker, INDEX_HTML, marker)
+
     def test_keyboard_and_risk_feedback(self):
         for marker in ('button:focus-visible', 'prefers-reduced-motion:reduce',
                        'aria-pressed', 't.tabIndex = on ? 0 : -1',

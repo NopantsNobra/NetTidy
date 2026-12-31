@@ -239,7 +239,8 @@ class UiShellContractTests(unittest.TestCase):
     def test_short_select_labels(self):
         """下拉显示值必须是短语，长说明交给提示行。"""
         self.assertIn('<option value="move">原地整理</option>', self.html)
-        self.assertIn('<option value="recycle">移入回收站</option>', self.html)
+        self.assertIn('<option value="recycle">移入回收站（可还原）</option>', self.html)   # v1.17.0：标明可还原，彻底删除标为高级
+        self.assertIn('<option value="purge">高级：彻底删除（不可撤销）</option>', self.html)
         self.assertIn('<option value="standard">标准（推荐）</option>', self.html)
 
     def test_copy_mode_requires_output_before_plan(self):

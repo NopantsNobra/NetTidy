@@ -115,7 +115,22 @@ server.serve_forever()
   assert.equal(await evaluate("document.getElementById('renamedBlock').classList.contains('hidden')"),(await evaluate("lastPlan.display.readable.counts.renamed"))===0);
   assert.equal(await evaluate("document.querySelector('#cards .card:nth-child(7)').classList.contains('clickable')"),true);
   await screenshot('desktop-tree');
-  await evaluate("setView('table')");
+  // v1.17.0：目录树点节点 → 对照表只看该目录直接包含的文件，再清除（夹具全是平铺文件时跳过）
+  const dirLink=await evaluate("[...document.querySelectorAll('#treeView a.dirlink')].map(a=>a.dataset.dir).find(d=>d)||null");
+  if(dirLink){
+    await evaluate("[...document.querySelectorAll('#treeView a.dirlink')].find(a=>a.dataset.dir).click();true");
+    await waitFor(()=>evaluate("!!document.getElementById('dirChip') && !document.getElementById('preview').classList.contains('hidden')"));
+    assert.equal(await evaluate("document.getElementById('dirChip').textContent.includes('只看目录')"),true);
+    await evaluate("document.getElementById('dirChip').click();true");
+    await waitFor(()=>evaluate("!document.getElementById('dirChip')"));
+    console.log('Tree directory filter passed for '+dirLink);
+  } else {
+    console.log('Tree directory filter skipped: fixture has no nested directories');
+    assert.equal(await evaluate("document.querySelectorAll('#treeView a.dirlink').length>0"),true);
+  }
+  await evaluate("setView('tree');true");
+  await screenshot('desktop-tree');
+  await evaluate("setView('table');true");
   await waitFor(()=>evaluate("!document.getElementById('preview').classList.contains('hidden')"));
   await evaluate("forgetRecent(lastPlan.selected_root)");
   assert.equal(await evaluate("[...document.querySelectorAll('#recentRoots [data-recent]')].some(b=>b.dataset.recent===lastPlan.selected_root)"),false);
@@ -204,6 +219,13 @@ server.serve_forever()
     return {pageRows,across,group0,preserved,all,none,selNote,selSummary};
   })()`);
   assert.deepEqual(dupPerf,{pageRows:5,across:3,group0:2,preserved:true,all:81,none:0,selNote:'本页已选 1 个 · 跨页累计 3 个 · 涉及 2 组',selSummary:true});
+  // v1.17.0：保留建议四选一且切换不重新诊断（只重算标记）；切换后旧勾选清空；分组卡片头存在
+  await evaluate("renderDup("+JSON.stringify(dupData)+","+JSON.stringify(dupRoot)+")");
+  assert.equal(await evaluate("document.getElementById('keepPolicy').options.length"),4);
+  assert.equal(await evaluate("document.querySelector('#dupResult .group-card-head')!==null"),true);
+  const keepSwitch=await evaluate("(async()=>{dupState.selected.set('probe',{}); const before=dupState.data.stats.deletable_files; document.getElementById('keepPolicy').value='oldest'; await applyKeepPolicy(); return {ok:dupState.data.stats.deletable_files===before, cleared:dupState.selected.size===0, hinted:document.getElementById('keepHint').textContent.length>0};})()");
+  assert.deepEqual(keepSwitch,{ok:true,cleared:true,hinted:true});
+  await evaluate("clearDuplicateState();document.getElementById('dupTools').innerHTML='';document.getElementById('dupResult').innerHTML='';true");
   const lastDupPage=await evaluate("api('/api/duplicates/rows',"+JSON.stringify({diagnosis_id:dupData.diagnosis_id,group:0,offset:400,limit:80})+")");
   const victim=lastDupPage.rows.at(-1), keep=lastDupPage.group.keep_path;
   assert.equal(victim.deletable,true);
@@ -282,6 +304,9 @@ server.serve_forever()
   await waitFor(()=>evaluate("!!document.querySelector('#history [data-history-tx]')"));
   await evaluate("document.querySelector('#history [data-history-tx]').click()");
   await waitFor(()=>evaluate("!document.getElementById('overlay').classList.contains('hidden')"));
+  // v1.17.0：撤销先弹「撤销前预检」（一次确认即执行），恢复中心有四条能力说明
+  assert.equal(await evaluate("document.querySelector('.dtitle').textContent"),'撤销前预检');
+  assert.equal(await evaluate("document.querySelectorAll('.recovery-legend li').length"),4);
   await evaluate("document.querySelector('.dok').click()");
   await waitFor(()=>existsSync(oldFile)&&!existsSync(moved.transaction_log));
   await waitFor(()=>evaluate("!busy && !document.querySelector('#history [data-history-tx]')"));

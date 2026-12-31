@@ -158,9 +158,20 @@ def build_mapping_index(plan: OperationPlan) -> dict[str, list[MappingEntry]]:
     return index
 
 
+def _in_dir(plan: OperationPlan, mapping: MappingEntry, root_path: str, dir_prefix: str) -> bool:
+    """文件是否直接位于该目录下（不含子目录）：按「整理前」的相对路径判断，大小写不敏感。"""
+    rel = _rel(mapping.original_path, root_path) if root_path else mapping.original_path
+    parent = os.path.dirname(rel)
+    return _norm_path(parent) == _norm_path(dir_prefix)
+
+
 def readable_group_rows(plan: OperationPlan, root_path: str, offset: int = 0, limit: int = 200,
-                        index: dict[str, list[MappingEntry]] | None = None) -> dict:
-    """按资源包分页。传入随计划存活的索引时，每页仅翻译所需行。"""
+                        index: dict[str, list[MappingEntry]] | None = None, dir_prefix: str = "") -> dict:
+    """按资源包分页。传入随计划存活的索引时，每页仅翻译所需行。
+
+    `dir_prefix` 非空时只返回直接位于该目录（相对资源包）下的文件——目录树点节点过滤对照表用。
+    """
+    want_dir = bool(dir_prefix)
     if index is None:
         roots = list(plan.resource_roots)
         lookup = _root_lookup(roots)
@@ -170,15 +181,19 @@ def readable_group_rows(plan: OperationPlan, root_path: str, offset: int = 0, li
         for mapping in plan.mappings:
             if _root_for(mapping.original_path, roots, lookup, root_cache) != root_path:
                 continue
+            if want_dir and not _in_dir(plan, mapping, root_path, dir_prefix):
+                continue
             if offset <= total < offset + max(limit, 1):
                 rows.append(_readable_row(plan, mapping, root_path))
             total += 1
     else:
         bucket = index.get(root_path, [])
+        if want_dir:
+            bucket = [mapping for mapping in bucket if _in_dir(plan, mapping, root_path, dir_prefix)]
         total = len(bucket)
         start, stop = max(0, offset), max(0, offset + max(limit, 1))
         rows = [_readable_row(plan, mapping, root_path) for mapping in bucket[start:stop]]
-    return {"root_path": root_path, "offset": offset, "total": total, "rows": rows}
+    return {"root_path": root_path, "offset": offset, "total": total, "rows": rows, "dir": dir_prefix or ""}
 
 
 _RULE_WHY = {

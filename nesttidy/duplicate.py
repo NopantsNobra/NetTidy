@@ -59,12 +59,67 @@ class DuplicateGroup:
         return asdict(self)
 
 
+KEEP_POLICIES = ("shortest", "oldest", "newest", "prefer_root")
+KEEP_POLICY_LABEL = {
+    "shortest": "路径最短",
+    "oldest": "修改时间最早",
+    "newest": "修改时间最新",
+    "prefer_root": "指定目录优先",
+}
+
+
+def _prefer_root_keys(prefer_root: str | None) -> tuple[str, ...]:
+    """指定目录的两种写法都要认：用户填的（可能是符号链接路径）与解析后的真实路径（诊断行用的是后者）。"""
+    if not prefer_root:
+        return ()
+    keys = {os.path.normcase(os.path.abspath(prefer_root))}
+    try:
+        keys.add(os.path.normcase(os.path.realpath(prefer_root)))
+    except OSError:
+        pass
+    return tuple(keys)
+
+
+def keep_sort_key(policy: str, prefer_root: str | None = None):
+    """保留建议的排序键：返回给 sorted() 用的 key 函数。只是「建议」，删不删仍由用户逐个勾选。
+
+    - shortest：路径最短（层级最少）， longstanding 默认；
+    - oldest / newest：修改时间最早 / 最新；
+    - prefer_root：落在指定目录（如收藏目录）下的优先，其次路径最短。
+    """
+    if policy not in KEEP_POLICIES:
+        raise ValueError("保留建议策略必须是 shortest、oldest、newest 或 prefer_root")
+    root_keys = _prefer_root_keys(prefer_root)
+
+    def key_of(path, mtime: float = 0.0):
+        text = str(path)
+        probe = os.path.normcase(os.path.abspath(text))
+        under_root = 0 if any(probe.startswith(key.rstrip(os.sep) + os.sep) for key in root_keys) else 1
+        if policy == "oldest":
+            return (under_root if policy == "prefer_root" else 0, mtime, text.casefold(), text)
+        if policy == "newest":
+            return (-mtime, text.casefold(), text)
+        if policy == "prefer_root":
+            return (under_root, len(Path(text).parts), text.casefold(), text)
+        return (len(Path(text).parts), text.casefold(), text)
+
+    return key_of
+
+
 def detect_duplicates(
-    root: str, level: str = "standard", workers: int = 4, verify: bool = True, progress=None
+    root: str, level: str = "standard", workers: int = 4, verify: bool = True, progress=None,
+    keep_policy: str = "shortest", keep_root: str | None = None,
 ) -> list[DuplicateRow]:
-    """两阶段重复检测：第一遍按 level 初筛，第二遍默认对候选组做全文件哈希复核。"""
+    """两阶段重复检测：第一遍按 level 初筛，第二遍默认对候选组做全文件哈希复核。
+
+    `keep_policy` / `keep_root` 只影响「建议保留哪一份」的标记，不改变分组与可删判定口径。
+    """
     if level not in LEVELS:
         raise ValueError("重复文件检测级别必须是 fast、standard 或 deep")
+    if keep_policy not in KEEP_POLICIES:
+        raise ValueError("保留建议策略必须是 shortest、oldest、newest 或 prefer_root")
+    if keep_policy == "prefer_root" and not (keep_root or "").strip():
+        raise ValueError("指定目录优先需要提供 keep_root")
     base = Path(root).resolve()
     if not base.is_dir():
         raise ValueError(f"目录不存在或不是文件夹: {base}")
@@ -93,7 +148,7 @@ def detect_duplicates(
                     continue
                 confirmed, rejected, verified = _verify_cluster(cluster, level, workers, verify, initial_hash, pool)
                 for verify_hash, members in confirmed:
-                    rows.extend(_group_rows(members, size, level, f"dup-{group_index}", verify_hash, verified, ""))
+                    rows.extend(_group_rows(members, size, level, f"dup-{group_index}", verify_hash, verified, "", keep_policy, keep_root))
                     group_index += 1
                 if rejected:
                     rows.extend(
@@ -105,6 +160,8 @@ def detect_duplicates(
                             "",
                             False,
                             "复核剔除：初筛相同但全文哈希未形成重复组",
+                            keep_policy,
+                            keep_root,
                         )
                     )
                     group_index += 1
@@ -189,8 +246,10 @@ def _group_rows(
     verify_hash: str,
     verified: bool,
     conflict_note: str,
+    keep_policy: str = "shortest",
+    keep_root: str | None = None,
 ) -> list[DuplicateRow]:
-    keep = choose_keep(paths) if paths else None
+    keep = choose_keep(paths, keep_policy, keep_root) if paths else None
     if verified:
         reason, verify_method = "全文哈希一致，确认重复", VERIFY_METHOD
     elif conflict_note:
@@ -350,8 +409,30 @@ def is_hardlink(path: Path) -> bool:
         return False
 
 
-def choose_keep(paths: list[Path]) -> Path:
-    return sorted(paths, key=lambda p: (len(p.parts), str(p).casefold(), str(p)))[0]
+def choose_keep(paths: list[Path], policy: str = "shortest", prefer_root: str | None = None) -> Path:
+    """按策略挑「建议保留」的一份；默认路径最短，与 v1.3 以来的口径一致。"""
+    key_of = keep_sort_key(policy, prefer_root)
+    mtimes: dict[str, float] = {}
+    for path in paths:
+        try:
+            mtimes[str(path)] = path.stat().st_mtime
+        except OSError:
+            mtimes[str(path)] = 0.0
+    return sorted(paths, key=lambda p: key_of(p, mtimes[str(p)]))[0]
+
+
+def apply_keep_policy(rows: list[DuplicateRow], policy: str, prefer_root: str | None = None) -> list[DuplicateGroup]:
+    """不重新哈希，只按新策略重算每组的「建议保留」并重建分组；勾选状态由调用方清空。"""
+    key_of = keep_sort_key(policy, prefer_root)
+    by_group: dict[str, list[DuplicateRow]] = {}
+    for row in rows:
+        by_group.setdefault(row.duplicate_group_id, []).append(row)
+    for members in by_group.values():
+        usable = [row for row in members if not row.conflict_note]
+        keep = sorted(usable, key=lambda r: key_of(r.path, r.mtime))[0] if usable else None
+        for row in members:
+            row.suggested_keep = keep is not None and row.path == keep.path
+    return group_rows(rows)
 
 
 def write_duplicate_report(rows: list[DuplicateRow], csv_path: str | Path) -> Path:

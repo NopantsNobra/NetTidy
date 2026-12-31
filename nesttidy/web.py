@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlparse
 from uuid import uuid4
 
 from .config import REPORT_DIR_NAME, forget_recent_root, load_local_config, remember_selected_root
-from .duplicate import DuplicateGroup, DuplicateRow, PHASE1_METHOD, detect_duplicates, group_rows, summarize
+from .duplicate import KEEP_POLICIES, DuplicateGroup, DuplicateRow, PHASE1_METHOD, apply_keep_policy, detect_duplicates, group_rows, summarize
 from .executor import DeleteEntry, delete_duplicates, execute_plan
 from .healthcheck import run_healthcheck
 from .manual_pdf import write_manual_pdf
@@ -117,13 +117,14 @@ class PlanRegistry:
             raise ValueError("计划不存在或已被淘汰，请重新生成试运行计划")
         return plan
 
-    def page(self, plan_id: str, root: str, offset: int, limit: int, kind: str = 'all') -> dict:
+    def page(self, plan_id: str, root: str, offset: int, limit: int, kind: str = 'all', dir_prefix: str = '') -> dict:
         with self._lock:
             plan = self._plans.get(plan_id)
             holder = self._pages.get(plan_id)
         if plan is None or holder is None:
             raise ValueError("计划不存在或已被淘汰，请重新生成试运行计划")
-        return readable_group_rows(plan, root, offset, limit, index=holder.filtered(plan, root, kind))
+        return readable_group_rows(plan, root, offset, limit, index=holder.filtered(plan, root, kind),
+                                   dir_prefix=dir_prefix)
 
     def tree(self, plan_id: str, root: str, limit: int) -> dict:
         """目录树对照与分页共用同一份惰性索引；计划被淘汰后同样要求重新试运行。"""
@@ -230,6 +231,18 @@ ISSUE_LIMIT = 200       # 异常项同样只下发前若干条，余下按总数
 DUPLICATE_ROW_LIMIT = 400
 ROW_TOTAL = 1500        # 所有资源包合计下发行数上限：280 个包各 80 行也有 2 万行，浏览器照样卡
 TREE_DIR_LIMIT = 2000   # 目录树对照每侧最多下发的目录数：按目录而非文件计数，超出的包用路径对照表核查
+
+
+def _undo_summary(rows) -> dict:
+    """预检结果三分类：能恢复 / 已处于恢复后状态 / 无法恢复（附主要原因）。"""
+    from collections import Counter
+
+    restorable = sum(1 for row in rows if row.status == "ok")
+    already = sum(1 for row in rows if row.status == "skipped")
+    blocked_rows = [row for row in rows if row.status == "failed"]
+    reasons = Counter(row.message for row in blocked_rows)
+    return {"total": len(rows), "restorable": restorable, "already": already, "blocked": len(blocked_rows),
+            "blocked_reasons": [{"message": message, "count": count} for message, count in reasons.most_common(5)]}
 
 
 def _free_bytes(raw: str | None) -> int | None:
@@ -390,6 +403,17 @@ class DuplicateView:
                 "offset": offset, "total": len(rows),
                 "rows": [dict(row.to_dict(), deletable=self.eligible.get(row.path) is g)
                          for row in rows[offset:offset + limit]]}
+
+    def apply_keep_policy(self, policy: str, prefer_root: str | None) -> dict:
+        """换一种「建议保留」策略：不重新哈希，只重算标记与可删集合；前端须清空旧勾选。"""
+        if policy not in KEEP_POLICIES:
+            raise ValueError("保留建议策略必须是 shortest、oldest、newest 或 prefer_root")
+        if policy == "prefer_root" and not (prefer_root or "").strip():
+            raise ValueError("指定目录优先需要提供保留目录")
+        self.groups = apply_keep_policy([row for rows in self.by_group.values() for row in rows], policy, prefer_root or None)
+        self.eligible = {path: g for g in self.groups if g.verified and g.verified_hash
+                         for path in g.deletable_paths if path != g.keep_path}
+        return {"keep_policy": policy, "keep_root": prefer_root or "", "stats": summarize([], groups=self.groups)}
 
     def validate_entries(self, root: str, entries: list[DeleteEntry]) -> None:
         if Path(root).resolve() != Path(self.root):
@@ -674,6 +698,7 @@ class Handler(BaseHTTPRequestHandler):
                         int(body.get("offset") or 0),
                         min(int(body.get("limit") or ROW_PAGE), 1000),
                         str(body.get("filter") or "all"),
+                        str(body.get("dir") or ""),
                     )
                 )
             elif self.path == "/api/plan/tree":
@@ -706,6 +731,17 @@ class Handler(BaseHTTPRequestHandler):
                 view = _duplicate_view(body)
                 self.send_json(view.row_page(int(body.get("group", 0)), max(0, int(body.get("offset", 0))),
                                              min(80, max(1, int(body.get("limit", 80))))))
+            elif self.path == "/api/duplicates/keep-policy":
+                # 只改「建议保留哪一份」，不重新哈希；旧勾选由前端清空（保留项变了，可删集合随之变化）。
+                view = _duplicate_view(body)
+                self.send_json(view.apply_keep_policy(str(body.get("policy") or "shortest"), body.get("keep_root") or None))
+            elif self.path == "/api/undo-preview":
+                # 撤销前预检：同一套校验、不落任何改动，告诉用户哪些能恢复、哪些不能。
+                log_path = body.get("transaction_log")
+                if not isinstance(log_path, str) or not log_path:
+                    raise ValueError("缺少 transaction_log（事务日志路径）")
+                rows = undo_transaction(log_path, dry_run=True)
+                self.send_json({"rows": rows_as_dicts(rows), "summary": _undo_summary(rows)})
             elif self.path == "/api/duplicates/delete":
                 root = _existing_root(body)
                 entries = _delete_entries(body)
@@ -830,13 +866,15 @@ class Handler(BaseHTTPRequestHandler):
         root = _existing_root(body)
         level = body.get("level", "standard")
         verify = body.get("verify", True) is not False
-        rows = detect_duplicates(root, level, verify=verify, progress=progress)
+        keep_policy = str(body.get("keep_policy") or "shortest")
+        keep_root = body.get("keep_root") or None
+        rows = detect_duplicates(root, level, verify=verify, progress=progress, keep_policy=keep_policy, keep_root=keep_root)
         resolved = str(Path(root).resolve())
         _remember_root_quietly(resolved)
         groups = group_rows(rows)
         if body.get("view") == "paged":
             view = DuplicateView(resolved, rows, groups)
-            return {"diagnosis_id": DIAGNOSES.put(view), "selected_root": resolved,
+            return {"diagnosis_id": DIAGNOSES.put(view), "selected_root": resolved, "keep_policy": keep_policy, "keep_root": keep_root or "",
                     "group_total": len(groups), "row_total": len(rows), "phase1_level": level,
                     "phase1_label": PHASE1_METHOD.get(level, level), "verify": verify and level != "deep",
                     "stats": summarize(rows, groups=groups)}

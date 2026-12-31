@@ -242,6 +242,22 @@ pre{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);bor
 .renamed-block>summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:13px}
 .renamed-block .scrollbox{max-height:40vh}
 .tree-note-filter{margin:0 0 6px;color:var(--warn);font-size:12px}
+.dirlink{text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+.dirlink:hover{color:var(--ok)}
+.dirlink.selected{color:var(--ok);font-weight:700}
+.recovery{border:1px solid #cddfd5;border-radius:10px;background:#f6faf7;padding:12px 14px;margin:6px 0 14px}
+.recovery h3{margin-top:0}
+.recovery-legend{margin:0 0 10px;padding-left:18px;font-size:12.5px;color:var(--mute)}
+.recovery-legend li{margin:3px 0}
+.recovery-legend b{color:var(--ink)}
+.manual-undo{margin:10px 0 0}
+.manual-undo>summary{cursor:pointer;font-weight:600;font-size:13px}
+.group-card-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.group-card-head .g-name{font-size:14px;font-weight:700}
+.group-card-head .muted{font-weight:400}
+.row-action{font-size:11.5px;color:var(--mute);white-space:nowrap}
+.undo-plan{margin:0 0 12px}
+.undo-plan li{margin:2px 0}
 .selbox .sel-summary{padding:4px 9px;border-radius:6px;background:var(--accent);color:var(--ok);font-weight:600}
 .header-actions{display:flex;align-items:center;gap:10px}
 button.header-link{background:transparent;border-color:#cbd8d2;color:var(--ink);margin:0;min-height:34px}
@@ -253,7 +269,7 @@ button.header-link:hover:not(:disabled){background:var(--accent);border-color:#9
 <body>
 <header><div class="masthead"><div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="#edf7f1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h9l3 3h12v12H4z"/><path d="M7 7h8l3 3h7M9 18h14M9 22h9"/></svg></div><div><h1>理巢 <span>NestTidy</span></h1><p>本地文件整理工作台 · 先预览，再执行</p></div></div><div class="header-actions"><span class="local-state">本地离线 · 试运行只读</span><button type="button" class="header-link" id="historyLink" onclick="openHistory()">任务历史</button></div></div></header>
 <main>
-<div class="tabs" id="tabs"><span class="tab active" role="tab" tabindex="0" aria-selected="true" id="tab-preview" aria-controls="panel-preview" data-tab="preview"><b>整理预览</b><small>看清会怎么变，再执行</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-dup" aria-controls="panel-dup" data-tab="dup"><b>重复文件</b><small>两阶段比对，点选删除</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-repair" aria-controls="panel-repair" data-tab="repair"><b>文件属性修复</b><small>只读 / 隐藏 / 网络来源标记</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-diag" aria-controls="panel-diag" data-tab="diag"><b>诊断信息</b><small>异常项、规则、任务历史</small></span></div>
+<div class="tabs" id="tabs"><span class="tab active" role="tab" tabindex="0" aria-selected="true" id="tab-preview" aria-controls="panel-preview" data-tab="preview"><b>整理预览</b><small>看清会怎么变，再执行</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-dup" aria-controls="panel-dup" data-tab="dup"><b>重复文件</b><small>两阶段比对，点选删除</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-repair" aria-controls="panel-repair" data-tab="repair"><b>文件属性修复</b><small>只读 / 隐藏 / 网络来源标记</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-diag" aria-controls="panel-diag" data-tab="diag"><b>诊断与恢复</b><small>异常项、规则、恢复中心</small></span></div>
 <section class="workspace-panel" aria-labelledby="workspaceTitle"><div class="workspace-heading"><h2 id="workspaceTitle">工作目录</h2><small>四个功能页共享源目录</small></div>
   <div class="workspace-flow">
     <div class="flow-node source-node"><div class="flow-step"><span>01</span><strong>选择源目录</strong></div><label for="root">源目录</label><input type="text" id="root" placeholder="把文件夹路径粘贴到这里，例如 F:\\私人定制\\【系列作品】" autocomplete="off" spellcheck="false"><p class="roothint" id="rootHint"></p><div class="recent" id="recentRoots" aria-label="最近使用过的目录"></div></div>
@@ -278,8 +294,9 @@ button.header-link:hover:not(:disabled){background:var(--accent);border-color:#9
   <section id="foldersSection" class="hidden"><h3>会被清掉的空文件夹</h3><p class="muted">只有文件被提走、文件夹真的变空之后才会删；非空目录一律保留。</p><div id="folders" class="scrollbox" tabindex="0" role="region" aria-label="空目录清单"></div></section>
 </section></div>
 <div class="panel hidden" id="panel-dup" role="tabpanel" aria-labelledby="tab-dup"><section><h2>重复文件</h2>
-  <div class="bar"><label>初筛口径<select id="dupLevel"><option value="standard">标准（推荐）</option><option value="fast">快速</option><option value="deep">深度</option></select></label><label>删除方式<select id="delMode"><option value="recycle">移入回收站</option><option value="purge">彻底删除</option></select></label><button onclick="runDuplicate()">诊断重复文件</button><span class="sp"></span><span id="dupTools"></span><span class="muted" id="dupSelNote"></span></div>
+  <div class="bar"><label>初筛口径<select id="dupLevel"><option value="standard">标准（推荐）</option><option value="fast">快速</option><option value="deep">深度</option></select></label><label>删除方式<select id="delMode"><option value="recycle">移入回收站（可还原）</option><option value="purge">高级：彻底删除（不可撤销）</option></select></label><label>保留建议<select id="keepPolicy"><option value="shortest">路径最短（默认）</option><option value="oldest">修改时间最早</option><option value="newest">修改时间最新</option><option value="prefer_root">指定目录优先</option></select></label><input type="text" id="keepRoot" class="hidden" placeholder="优先保留此目录下的文件（完整路径）" aria-label="优先保留的目录"><button onclick="runDuplicate()">诊断重复文件</button><span class="sp"></span><span id="dupTools"></span><span class="muted" id="dupSelNote"></span></div>
   <p class="muted" id="dupLevelHint"></p>
+  <p class="muted" id="keepHint"></p>
   <p class="muted">第一遍按你选的级别初筛，程序按大小和全文件内容的 SHA-256 内部签名复核（深度模式直接复用签名）：各真实重复子组独立显示，单例标成「复核剔除」，永不进入可删名单。逐个勾选要删的副本（每组至少留一份），再点删除——程序不会自己删任何东西。<b>右键任意一行</b>可在资源管理器里定位到那个文件。</p>
   <div class="pbar"><div class="pfill" id="dupFill"></div></div><p class="muted" id="dupProg">尚未诊断。</p>
   <div id="dupResult" class="scrollbox" tabindex="0" role="region" aria-label="重复文件清单"><p class="muted">尚未诊断。</p></div></section></div>
@@ -288,13 +305,21 @@ button.header-link:hover:not(:disabled){background:var(--accent);border-color:#9
   <div class="bar"><label><input type="checkbox" id="fixReadonly" style="width:auto"> 清除只读属性</label><label><input type="checkbox" id="fixHidden" style="width:auto"> 清除普通隐藏属性</label><label><input type="checkbox" id="fixZone" style="width:auto"> 清除 Zone.Identifier（网络来源标记）</label><button onclick="runRepair()">执行所选属性修复</button></div>
   <div class="pbar"><div class="pfill" id="repairFill"></div></div><p class="muted" id="repairProg">尚未开始。</p>
   <div id="repairResult" class="scrollbox"></div></section></div>
-<div class="panel hidden" id="panel-diag" role="tabpanel" aria-labelledby="tab-diag"><section><h2>诊断信息</h2>
-  <div class="bar"><button onclick="makePlan(true)">重新扫描异常项</button><button class="secondary" onclick="loadHistory()">刷新历史</button><span class="sp"></span><span class="muted">只读信息；整理前不用看，异常项来自最近一次扫描。</span></div>
+<div class="panel hidden" id="panel-diag" role="tabpanel" aria-labelledby="tab-diag"><section><h2>诊断与恢复</h2>
+  <div class="bar"><button onclick="makePlan(true)">重新扫描异常项</button><button class="secondary" onclick="loadHistory()">刷新历史</button><span class="sp"></span><span class="muted">恢复中心只读取任务历史与日志；异常项与规则统计来自最近一次扫描。</span></div>
+  <div class="recovery" id="recoveryCenter"><h3 id="historyTitle">恢复中心 · 任务与报告历史（最近 50 条）</h3>
+    <ul class="recovery-legend">
+      <li><b>原地整理</b>：按事务日志撤销，文件搬回原处、被清掉的空目录重建；撤销前先预检，列出哪些能恢复、哪些不能。</li>
+      <li><b>重复副本移入回收站</b>：不在这里撤销，去 Windows 回收站右键「还原」即可放回原位置；清空回收站才真正释放空间。</li>
+      <li><b>彻底删除</b>：无法恢复，日志只保留记录。</li>
+      <li><b>复制到输出目录</b>：源目录没动过，不需要撤销；想收回空间就删掉输出目录。复制中断过的任务可以从这里「续跑」。</li>
+    </ul>
+    <div id="history" class="scrollbox"></div>
+    <details class="manual-undo"><summary>按事务日志路径撤销（历史列表之外的任务）</summary>
+      <label for="manualUndoPath">事务日志路径</label><div class="row"><input id="manualUndoPath" type="text" placeholder="粘贴 transaction_log.jsonl 的完整路径"><button class="secondary" id="manualUndoBtn">预检并撤销</button></div></details>
+    <div class="task-progress idle"><div class="pbar"><div class="pfill" id="historyUndoFill"></div></div><p class="muted" id="historyUndoProg">尚未撤销。</p></div><div id="historyUndoResult" class="scrollbox"></div></div>
   <h3 id="issuesTitle">异常项（这些文件不会被动）</h3><div id="issues" class="scrollbox" tabindex="0" role="region" aria-label="异常项清单"></div>
   <h3>规则分类计数与边界检查</h3><div id="ruleStats" class="scrollbox"></div><div id="boundaryNote"></div>
-  <h3 id="historyTitle">任务与报告历史（最近 50 条）</h3><div id="history" class="scrollbox"></div>
-  <label for="manualUndoPath">旧事务日志路径（也可用于历史列表之外的任务）</label><div class="row"><input id="manualUndoPath" type="text" placeholder="粘贴 transaction_log.jsonl 的完整路径"><button class="secondary" id="manualUndoBtn">按日志撤销</button></div>
-  <div class="task-progress idle"><div class="pbar"><div class="pfill" id="historyUndoFill"></div></div><p class="muted" id="historyUndoProg">尚未撤销。</p></div><div id="historyUndoResult" class="scrollbox"></div>
   <h3>健康检查</h3><div id="health"></div></section></div>
 </main>
 <div class="overlay hidden" id="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogBody" id="dialogBox">
@@ -572,7 +597,7 @@ function invalidatePlan(){
   ['summarySection','previewSection','foldersSection'].forEach(id=>document.getElementById(id).classList.add('hidden'));
 }
 function renderPlan(plan){
-  filterMode='all';
+  filterMode='all'; dirFilter=''; renderDirChip();
   previewGroups=[]; previewGroup=-1; previewOffset=0;   // 旧计划的包列表作废，避免切视图时拿旧包请求新计划
   const v = plan.display.readable;
   document.getElementById('summarySection').classList.remove('hidden');
@@ -679,7 +704,30 @@ function renderOutcome(o){
   note.classList.remove('hidden');
 }
 // 预览视图：路径对照表（逐文件）与目录树对照（按包，两棵树并排）。目录树按需向后端取，切换资源包时重取。
-let viewMode = 'table', treeRequest = 0;
+// 点目录树里的某个目录 → 切回对照表并只看「直接放在该目录下」的文件（dir 过滤在服务端按映射算，不读盘）。
+let viewMode = 'table', treeRequest = 0, dirFilter = '';
+function setDirFilter(path){
+  dirFilter = path || '';
+  setView('table');
+  renderDirChip();
+  if(lastPlan && previewGroup>=0) showPreviewPage(0);
+}
+function renderDirChip(){
+  let chip=document.getElementById('dirChip');
+  if(!dirFilter){ if(chip)chip.remove(); return; }
+  if(!chip){ chip=document.createElement('button'); chip.type='button'; chip.id='dirChip'; chip.className='chip active'; chip.setAttribute('aria-pressed','true'); document.getElementById('filters').appendChild(chip); }
+  const parts=dirFilter.split(/[\\/]/);
+  chip.textContent='只看目录：'+(parts.length>2?'… / '+parts.slice(-2).join(' / '):dirFilter)+' ×';
+  chip.title='只显示直接位于「'+dirFilter+'」下的文件；点击清除';
+  chip.onclick=()=>{ dirFilter=''; chip.remove(); if(lastPlan && previewGroup>=0) showPreviewPage(0); };
+}
+document.getElementById('treeView').addEventListener('click', e=>{
+  const link=e.target.closest('[data-dir]');
+  if(!link) return;
+  e.preventDefault();
+  setDirFilter(link.dataset.dir);
+  say(dirFilter ? '对照表已只显示「'+dirFilter+'」直接包含的文件；点筛选条上的「只看目录」标签可清除。' : '已清除目录过滤。');
+});
 function setView(v){
   viewMode = v === 'tree' ? 'tree' : 'table';
   document.querySelectorAll('#viewSwitch .chip').forEach(b=>{
@@ -744,8 +792,9 @@ function treeSide(title, side, data, which){
       ? (d.moving ? (d.moving>=d.files ? ' <span class="badge warn">将变空</span>' : ' <span class="badge warn">'+d.moving+' 个移出</span>') : '')
       : (d.arriving ? ' <span class="badge ok">'+d.arriving+' 个移入</span>' : '');
     const names = (data.show_names && d.names && d.names.length) ? '<div class="names">'+d.names.map(n=>esc(n)).join(' · ')+(d.files>d.names.length?' · …':'')+'</div>' : '';
+    const linkLabel = isRoot ? esc(data.root_name)+(which==='after' && data.mode==='copy' ? '（输出目录中的副本）' : '') : esc(d.path.split(/[\\/]/).pop());
     const inner = d.ghost ? '<span class="dir ghost">'+esc(d.name)+'</span><span class="cnt">已清掉的空壳</span>'
-      : '<span class="dir">'+label+'</span>'+(d.files ? '<span class="cnt">'+fmtCount(d.files)+' 个文件</span>' : '')+badge+names;
+      : '<span class="dir"><a href="#" class="dirlink'+(which==='before' && dirFilter===d.path?' selected':'')+'" data-dir="'+esc(d.path)+'" title="点此在对照表里只看这个目录直接包含的文件">'+linkLabel+'</a></span>'+(d.files ? '<span class="cnt">'+fmtCount(d.files)+' 个文件</span>' : '')+badge+names;
     if(!node.children.length) return '<li>'+inner+'</li>';
     return '<li><details'+(depth<2?' open':'')+'><summary>'+inner+'</summary><ul>'+node.children.map(c=>renderNode(c, depth+1)).join('')+'</ul></details></li>';   // 默认展开两层：套娃结构一眼可见
   };
@@ -787,7 +836,7 @@ function refreshGroupNav(){
 }
 function chooseGroup(n){
   if(n<0||n>=previewGroups.length)return;
-  previewGroup=n;refreshGroupNav();return showPreviewPage(0);
+  previewGroup=n; if(dirFilter){ dirFilter=''; renderDirChip(); }refreshGroupNav();return showPreviewPage(0);
 }
 function pageControls(total,offset,loading){
   previewTotal=total;previewOffset=offset;previewLoading=loading;
@@ -806,7 +855,7 @@ async function showPreviewPage(offset){
   pageControls(0,offset,true);
   box.innerHTML='<p class="muted">正在加载文件明细…</p>';
   try{
-    const data=await api('/api/plan/rows',{plan_id:planId,root:g.root_path,offset:offset,limit:PREVIEW_PAGE,filter:kind});
+    const data=await api('/api/plan/rows',{plan_id:planId,root:g.root_path,offset:offset,limit:PREVIEW_PAGE,filter:kind,dir:dirFilter});
     if(request!==previewRequest||planId!==currentPlanId)return;
     box.innerHTML='<section class="gblock"><h3>'+esc(g.root_name)+' <span class="muted">（'+g.row_total+' 个文件）</span></h3>'
       +'<table><thead><tr><th style="width:26%">现在在哪</th><th style="width:26%">整理后在哪</th><th>动作</th><th>规则</th><th>为什么要这样</th><th style="width:8%">大小</th></tr></thead><tbody>'
@@ -859,13 +908,37 @@ const runDuplicate = guard(async function runDuplicate(){
   document.getElementById('dupTools').innerHTML = '';
   const prog = trackProgress('dupFill', 'dupProg');
   try{
-    const data = await api('/api/duplicates',{selected_root:requestedRoot,level:dupLevel.value,verify:true,view:'paged',progress_key:prog.key});
+    const data = await api('/api/duplicates',{selected_root:requestedRoot,level:dupLevel.value,verify:true,view:'paged',keep_policy:keepPolicy.value,keep_root:keepPolicy.value==='prefer_root'?cleanPath(keepRoot.value):'',progress_key:prog.key});
     lastDup = data; await renderDup(data, requestedRoot); refreshRecent();
   }catch(e){ prog.fail(); document.getElementById('dupResult').innerHTML = '<p class="error">'+esc(e.message)+'</p>'; say(e.message,true); }
   finally{ prog.stop(); }
 });
 const DUP_PAGE=80, DUP_GROUP_PAGE=100;
+const keepPolicy=document.getElementById('keepPolicy'), keepRoot=document.getElementById('keepRoot');
 let dupState=null, dupGroup=0, dupOffset=0;
+// 保留建议只改变「建议保留哪一份」和随之而来的可删集合，不自动删除任何东西；切换后旧勾选清空。
+function updateKeepHint(){
+  const prefer=keepPolicy.value==='prefer_root';
+  keepRoot.classList.toggle('hidden',!prefer);
+  const hints={shortest:'建议保留路径最短的一份（层级最少）。',oldest:'建议保留修改时间最早的一份（通常是最初的收藏）。',newest:'建议保留修改时间最新的一份（通常是最近的下载）。',prefer_root:'建议保留指定目录（如收藏目录）下的那一份，其次路径最短。'};
+  document.getElementById('keepHint').textContent='保留建议：'+(hints[keepPolicy.value]||'')+' 这只是勾选前的建议，保留项本身不可勾选，其余副本由你逐个勾选。'+(prefer?' 请在右侧填入优先保留的目录完整路径。':'');
+}
+async function applyKeepPolicy(){
+  if(!dupState){ updateKeepHint(); return; }
+  const prefer=keepPolicy.value==='prefer_root'?cleanPath(keepRoot.value):'';
+  if(keepPolicy.value==='prefer_root'&&!prefer){ say('「指定目录优先」需要先填入目录路径。',true); return; }
+  try{
+    const data=await api('/api/duplicates/keep-policy',{diagnosis_id:dupState.data.diagnosis_id,policy:keepPolicy.value,keep_root:prefer});
+    dupState.data.stats=data.stats; dupState.selected.clear();
+    updateKeepHint(); await renderDupPage(dupGroup,dupOffset); updateSelNote();
+    say('已按「'+keepPolicy.options[keepPolicy.selectedIndex].text.replace(/（.*$/,'')+'」重算保留建议：可删副本 '+data.stats.deletable_files+' 个，可回收 '+fmtBytes(data.stats.reclaimable_bytes)+'。之前的勾选已清空。');
+  }catch(e){ say('重算保留建议失败：'+e.message,true); }
+}
+keepPolicy.addEventListener('change', applyKeepPolicy);
+delMode.addEventListener('change', ()=>{ if(dupState && !dupState.loading) renderDupPage(dupGroup, dupOffset); });
+keepRoot.addEventListener('blur', ()=>{ if(keepPolicy.value==='prefer_root' && dupState) applyKeepPolicy(); else updateKeepHint(); });
+keepRoot.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); applyKeepPolicy(); } });
+updateKeepHint();
 function clearDuplicateState(){
   dupState=null;lastDup=null;dupGroup=0;dupOffset=0;updateSelNote();
 }
@@ -902,7 +975,10 @@ async function renderDupPage(index,offset){
       +groupPage.groups.map((item,i)=>'<option value="'+(start+i)+'"'+(start+i===index?' selected':'')+'>'+esc(item.duplicate_group_id)+' · '+item.file_count+' 个文件</option>').join('')
       +'</select><button class="secondary" id="dupGroupPrev" onclick="chooseDupGroup(dupGroup-1)">上一组</button><button class="secondary" id="dupGroupNext" onclick="chooseDupGroup(dupGroup+1)">下一组</button><label>组序号 <input type="number" id="dupGroupJump" min="1" max="'+data.group_total+'" value="'+(index+1)+'"></label><button class="secondary" id="dupGroupGo">跳转</button><span class="muted">'+(index+1)+' / '+data.group_total+' 组</span></div>';
     const badge=g.verified?'<span class="badge ok">已复核</span>':'<span class="badge warn">复核剔除</span>';
-    html += '<div class="group"><h4>'+badge+' 组 '+esc(g.duplicate_group_id)+' · '+g.file_count+' 个文件 · 每个 '+fmtBytes(g.size)+'</h4><p class="muted">'+esc(g.note)+'；本组可删 '+g.deletable_total+' 个。跨页勾选保留，保留项不可勾选。</p>';
+    const keepName=fileName(g.keep_path||'');
+    const actionLabel=delMode.value==='purge'?'彻底删除':'移入回收站';
+    html += '<div class="group"><div class="group-card-head">'+badge+'<span class="g-name">'+esc(keepName||g.duplicate_group_id)+'</span><span class="muted">每个 '+fmtBytes(g.size)+' · '+g.file_count+' 份相同副本'+(g.deletable_total?' · 最多可释放 '+fmtBytes(g.size*g.deletable_total):'')+'</span></div>'
+      + '<p class="muted">'+esc(g.note)+'；本组可删 '+g.deletable_total+' 个。勾选的副本将「'+esc(actionLabel)+'」；跨页勾选保留，建议保留的那一份不可勾选。</p>';
     html += '<table><thead><tr><th style="width:34px">删</th><th>文件</th><th>相对资源包</th><th>大小</th></tr></thead><tbody>';
     const rootPath=data.selected_root||'';
     rows.forEach(r=>{
@@ -910,16 +986,17 @@ async function renderDupPage(index,offset){
       const isKeep = r.suggested_keep;
       const canDel = dupState.eligible.has(r.path);
       const box = canDel
-        ? '<input type="checkbox" class="delbox" aria-label="选择 '+esc(fileName(r.path))+'" data-path="'+esc(r.path)+'"'+(dupState.selected.has(r.path)?' checked':'')+'>'
-        : (isKeep ? '<span class="badge ok">保留</span>' : '<span class="muted">—</span>');
+        ? '<input type="checkbox" class="delbox" aria-label="选择 '+esc(fileName(r.path))+'" data-path="'+esc(r.path)+'"'+(dupState.selected.has(r.path)?' checked':'')+'><span class="row-action">'+esc(actionLabel)+'</span>'
+        : (isKeep ? '<span class="badge ok">建议保留</span>' : '<span class="muted">—</span>');
       html += '<tr data-pick="'+esc(r.path)+'" title="右键在资源管理器中定位"><td>'+box+'</td><td><code title="'+esc(r.path)+'">'+esc(fileName(r.path))+'</code></td><td>'+pathCell(rel)+'</td><td>'+fmtBytes(r.size)+'</td></tr>';
     });
     const pages=Math.max(1,Math.ceil(page.total/DUP_PAGE));
     html += '</tbody></table><div class="preview-nav"><button class="secondary" id="dupPagePrev" onclick="chooseDupPage(dupOffset-DUP_PAGE)">上一页</button><button class="secondary" id="dupPageNext" onclick="chooseDupPage(dupOffset+DUP_PAGE)">下一页</button><span class="muted">'+(offset+1)+'–'+Math.min(offset+DUP_PAGE,page.total)+' / '+page.total+' 个</span><label>页码 <input type="number" id="dupPageJump" min="1" max="'+pages+'" value="'+(Math.floor(offset/DUP_PAGE)+1)+'"></label><button class="secondary" id="dupPageGo">跳转</button></div>';
-    if(g.deletable_total)html += '<p><button class="danger" data-g="'+esc(g.duplicate_group_id)+'" onclick="deleteGroup(this.dataset.g)">删除本组已选副本</button></p>';
+    if(g.deletable_total)html += '<p><button class="ghost" data-open-keep="'+esc(g.keep_path)+'" type="button">打开保留项位置</button> <button class="danger" data-g="'+esc(g.duplicate_group_id)+'" onclick="deleteGroup(this.dataset.g)">删除本组已选副本（'+esc(actionLabel)+'）</button>'+(delMode.value==='purge'?' <span class="muted">彻底删除不可撤销，会再确认一次</span>':'')+'</p>';
     box.innerHTML=html+'</div>';box.scrollTop=0;
     document.getElementById('dupGroupGo').addEventListener('click',()=>chooseDupGroup(Number(document.getElementById('dupGroupJump').value)-1));
     document.getElementById('dupPageGo').addEventListener('click',()=>chooseDupPage((Number(document.getElementById('dupPageJump').value)-1)*DUP_PAGE));
+    const openKeep=box.querySelector('[data-open-keep]'); if(openKeep)openKeep.addEventListener('click',()=>reveal(openKeep.dataset.openKeep,true));
     refreshDupControls();updateSelNote();
   }catch(e){
     if(state!==dupState||request!==state.request)return;
@@ -1100,7 +1177,20 @@ function markPlanExecuted(){
 }
 const UNDO_ACTION = {move:'搬回原处', mkdir:'删除新建文件夹', rmdir:'空目录删除', recycle:'回收站', delete:'彻底删除', quarantine:'放回原处'};
 const undoRun = guard(async function undoRun(logPath, fromHistory=false){
-  if(fromHistory && !await showModal({title:'确认撤销原地整理',body:'将根据事务日志复核并恢复可恢复的操作：<code>'+esc(logPath)+'</code>',confirmText:'确认撤销',danger:true}))return;
+  // 撤销前预检：同一套校验、不改盘。先让用户看到「能恢复什么、什么不能」，再决定是否执行。
+  let plan;
+  try{ plan = await api('/api/undo-preview',{transaction_log:logPath}); }
+  catch(e){ say('撤销预检失败：'+e.message,true); return; }
+  const sm = plan.summary || {};
+  const reasons = (sm.blocked_reasons||[]).map(r=>'<li>'+esc(r.message)+' ×'+r.count+'</li>').join('');
+  const body = '<p>事务日志：<code>'+esc(logPath)+'</code></p>'
+    + '<ul class="undo-plan"><li>可恢复：<b>'+fmtCount(sm.restorable||0)+'</b> 条（文件搬回原处、被清掉的空目录重建）</li>'
+    + '<li>无需处理：<b>'+fmtCount(sm.already||0)+'</b> 条（已处于恢复后的状态）</li>'
+    + '<li>无法恢复：<b'+(sm.blocked?' class="error"':'')+'>'+fmtCount(sm.blocked||0)+'</b> 条</li></ul>'
+    + (reasons?'<p class="muted">无法恢复的主要原因：</p><ul class="undo-plan">'+reasons+'</ul>':'')
+    + (sm.blocked?'<p class="muted">执行后，无法恢复的条目会逐条列出并保留日志，处理完可以再试一次。</p>':'')
+    + '<p class="muted">撤销不会覆盖已有文件：原路径被占用、文件已被改动或权限不足的条目会被跳过并说明原因。</p>';
+  if(!await showModal({title:'撤销前预检', body, confirmText:'确认撤销', danger:true}))return;
   const prog = fromHistory?trackProgress('historyUndoFill','historyUndoProg'):trackProgress('undoFill','undoProg');
   try{
     const data = await api('/api/undo',{transaction_log:logPath,progress_key:prog.key});
@@ -1122,10 +1212,32 @@ async function loadHistory(){
   try{ const response=await fetch('/api/history'), data=await response.json();
     if(!response.ok)throw Error(data.error||'读取历史失败');
     const states={started:'已开始（结果待确认）',completed:'已结束',partial:'存在失败项'};
-    mountPagedRows('history',data,['时间','方式 / 状态','源目录','操作数 / 异常数','报告 / 日志','撤销'],r=>'<tr><td>'+esc(r.executed_at||r.created_at)+'</td><td>'+esc(r.execution_mode?(r.execution_mode==='move'?'原地整理':'复制')+' / '+(states[r.execution_status]||r.execution_status):'报告记录')+'</td><td>'+pathCell(r.selected_root)+'</td><td>'+r.operation_count+' / '+r.issue_count+'</td><td>'+pathCell(r.transaction_log||r.report_dir||'')+'</td><td>'+(r.undo_available?'<button class="secondary" data-history-tx="'+esc(r.transaction_log)+'">撤销</button>':'—')+'</td></tr>',{empty:'暂无任务或报告记录。'});
+    mountPagedRows('history',data,['时间','方式 / 状态','源目录','操作数 / 异常数','报告 / 日志','操作'],r=>{
+      const isCopy=r.execution_mode==='copy';
+      const actions=[];
+      if(r.undo_available)actions.push('<button class="secondary" data-history-tx="'+esc(r.transaction_log)+'">预检并撤销</button>');
+      if(isCopy){
+        if(r.output_root)actions.push('<button class="ghost" data-history-open="'+esc(r.output_root)+'">打开输出目录</button>');
+        if(r.execution_status!=='completed')actions.push('<button class="secondary" data-history-resume="'+esc(r.selected_root)+'" data-history-out="'+esc(r.output_root||'')+'">续跑</button>');
+      }else{const dir=r.report_dir||(r.transaction_log?String(r.transaction_log).replace(/[\\/][^\\/]+$/,''):'');if(dir)actions.push('<button class="ghost" data-history-open="'+esc(dir)+'">打开报告目录</button>');}
+      return '<tr><td>'+esc(r.executed_at||r.created_at)+'</td><td>'+esc(r.execution_mode?(r.execution_mode==='move'?'原地整理':'复制')+' / '+(states[r.execution_status]||r.execution_status):'报告记录')+'</td><td>'+pathCell(r.selected_root)+'</td><td>'+fmtCount(r.operation_count)+' / '+fmtCount(r.issue_count)+'</td><td>'+pathCell(r.transaction_log||r.report_dir||'')+'</td><td>'+(actions.length?actions.join(' '):'—')+'</td></tr>';
+    },{empty:'暂无任务或报告记录。'});
   }catch(e){say(e.message,true);}
 }
-document.getElementById('history').addEventListener('click',e=>{const b=e.target.closest('[data-history-tx]');if(b&&!busy)undoRun(b.dataset.historyTx,true);});
+document.getElementById('history').addEventListener('click',e=>{
+  const tx=e.target.closest('[data-history-tx]'); if(tx&&!busy){undoRun(tx.dataset.historyTx,true);return;}
+  const open=e.target.closest('[data-history-open]'); if(open){reveal(open.dataset.historyOpen,false);return;}
+  const resume=e.target.closest('[data-history-resume]'); if(resume&&!busy)resumeTask(resume.dataset.historyResume,resume.dataset.historyOut);
+});
+// 续跑：按历史任务填回源目录与输出目录并重新生成计划；复制执行会跳过已完整写入的文件，只补齐缺的。
+async function resumeTask(rootPath, outputPath){
+  root.value=rootPath||''; validateRoot();
+  execMode.value='copy'; execMode.dispatchEvent(new Event('change'));
+  output.value=outputPath||''; updateWorkspaceMode();
+  setTab('preview'); invalidatePlan();
+  say('已按历史任务填入源目录与输出目录。接下来点「试运行」生成计划，再确认复制——已完整写入的文件会跳过，只补齐缺的。');
+  await makePlan();
+}
 document.getElementById('manualUndoBtn').addEventListener('click',()=>{const path=cleanPath(document.getElementById('manualUndoPath').value);if(!path){say('请填写事务日志路径。',true);return;}undoRun(path,true);});
 async function makeManual(){
   try{ const data = await api('/api/manual',{}); say('PDF 手册已生成：'+data.manual_pdf); }catch(e){say(e.message,true);}
