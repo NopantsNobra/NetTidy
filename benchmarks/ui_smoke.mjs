@@ -108,6 +108,12 @@ server.serve_forever()
   await waitFor(()=>evaluate("document.querySelectorAll('#treeView li').length>0 && !document.getElementById('treeView').classList.contains('hidden')"));
   assert.equal(await evaluate("document.getElementById('preview').classList.contains('hidden')"),true);
   assert.equal(await evaluate("document.querySelectorAll('#treeView h4').length"),2);
+  // v1.16.0：筛选联动树视图（未变化目录隐藏、层级保留），同名处理块/异常条与计数一致
+  const treeFilter=await evaluate("(async()=>{const all=document.getElementById('treeView').innerText; setFilter('changed'); await new Promise(r=>setTimeout(r,600)); const changed=document.getElementById('treeView').innerText; setFilter('all'); await new Promise(r=>setTimeout(r,600)); return {note:changed.includes('仅显示有文件换位置的目录'), smaller:changed.length<all.length||changed===all};})()");
+  assert.equal(treeFilter.note,true);
+  assert.equal(await evaluate("document.getElementById('issueStrip').classList.contains('hidden')"),(await evaluate("lastPlan.issue_total"))===0);
+  assert.equal(await evaluate("document.getElementById('renamedBlock').classList.contains('hidden')"),(await evaluate("lastPlan.display.readable.counts.renamed"))===0);
+  assert.equal(await evaluate("document.querySelector('#cards .card:nth-child(7)').classList.contains('clickable')"),true);
   await screenshot('desktop-tree');
   await evaluate("setView('table')");
   await waitFor(()=>evaluate("!document.getElementById('preview').classList.contains('hidden')"));

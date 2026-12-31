@@ -232,6 +232,16 @@ pre{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);bor
 .pcell b{font-weight:650;color:var(--ink)}
 .pcell code,.pcell{font-family:Consolas,"Courier New",monospace;font-size:12px;overflow-wrap:anywhere}
 .selbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.issue-strip{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:10px 0 0;padding:9px 12px;border:1px solid #e6d6b4;background:#fdf8ec;border-radius:8px;font-size:12.5px}
+.issue-strip b{color:var(--warn)}
+.issue-strip .issue-reasons{color:var(--ink)}
+.issue-strip button{margin:0;min-height:30px;padding:4px 10px}
+.card.clickable{cursor:pointer}
+.card.clickable:hover{border-color:#e2c98a;background:#fdf8ec}
+.renamed-block{margin:10px 0 0;border:1px solid #e2c98a;border-radius:8px;background:#fffdf6}
+.renamed-block>summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:13px}
+.renamed-block .scrollbox{max-height:40vh}
+.tree-note-filter{margin:0 0 6px;color:var(--warn);font-size:12px}
 .selbox .sel-summary{padding:4px 9px;border-radius:6px;background:var(--accent);color:var(--ok);font-weight:600}
 .header-actions{display:flex;align-items:center;gap:10px}
 button.header-link{background:transparent;border-color:#cbd8d2;color:var(--ink);margin:0;min-height:34px}
@@ -257,7 +267,9 @@ button.header-link:hover:not(:disabled){background:var(--accent);border-color:#9
 <div class="panel" id="panel-preview" role="tabpanel" aria-labelledby="tab-preview"><section><h2>整理预览</h2>
   <div class="bar"><button onclick="makePlan()">试运行</button><button class="secondary" onclick="exportReport()">导出报告文件</button><button class="secondary" onclick="makeManual()">生成 PDF 手册</button><span class="sp"></span></div>
   <div class="pbar"><div class="pfill" id="planFill"></div></div><p class="muted" id="planProg">尚未试运行。扫描时显示已处理的文件数量。</p>
-  <section id="summarySection" class="hidden"><div class="headline" id="headline"></div><div class="cards" id="cards"></div><div class="outcome hidden" id="outcome" aria-label="整理效果"></div><p class="muted outcome-note hidden" id="outcomeNote"></p></section>
+  <section id="summarySection" class="hidden"><div class="headline" id="headline"></div><div class="cards" id="cards"></div><div class="outcome hidden" id="outcome" aria-label="整理效果"></div><p class="muted outcome-note hidden" id="outcomeNote"></p>
+  <div class="issue-strip hidden" id="issueStrip" role="status"></div>
+  <details class="renamed-block hidden" id="renamedBlock"><summary id="renamedSummary">同名处理详情</summary><div class="scrollbox" id="renamedList"></div></details></section>
   <section id="previewSection" class="hidden"><div class="bar"><span class="chips" id="filters" style="margin:0"></span><span class="sp"></span><span class="muted" id="execModeSummary"></span><button id="execBtn" onclick="executePlan()">确认执行</button></div>
     <p class="muted" id="execHint" style="margin:0 0 4px"></p>
     <div class="task-progress idle" id="execProgress"><div class="pbar"><div class="pfill" id="execFill"></div></div><p class="muted" id="execProg">尚未开始。</p></div><div id="execResult" class="scrollbox"></div>
@@ -278,7 +290,7 @@ button.header-link:hover:not(:disabled){background:var(--accent);border-color:#9
   <div id="repairResult" class="scrollbox"></div></section></div>
 <div class="panel hidden" id="panel-diag" role="tabpanel" aria-labelledby="tab-diag"><section><h2>诊断信息</h2>
   <div class="bar"><button onclick="makePlan(true)">重新扫描异常项</button><button class="secondary" onclick="loadHistory()">刷新历史</button><span class="sp"></span><span class="muted">只读信息；整理前不用看，异常项来自最近一次扫描。</span></div>
-  <h3>异常项（这些文件不会被动）</h3><div id="issues" class="scrollbox" tabindex="0" role="region" aria-label="异常项清单"></div>
+  <h3 id="issuesTitle">异常项（这些文件不会被动）</h3><div id="issues" class="scrollbox" tabindex="0" role="region" aria-label="异常项清单"></div>
   <h3>规则分类计数与边界检查</h3><div id="ruleStats" class="scrollbox"></div><div id="boundaryNote"></div>
   <h3 id="historyTitle">任务与报告历史（最近 50 条）</h3><div id="history" class="scrollbox"></div>
   <label for="manualUndoPath">旧事务日志路径（也可用于历史列表之外的任务）</label><div class="row"><input id="manualUndoPath" type="text" placeholder="粘贴 transaction_log.jsonl 的完整路径"><button class="secondary" id="manualUndoBtn">按日志撤销</button></div>
@@ -567,6 +579,8 @@ function renderPlan(plan){
   document.getElementById('headline').innerHTML = esc(v.headline);
   document.getElementById('cards').innerHTML = v.cards.map(c=>'<div class="card"><div class="metric-label">'+esc(c.label)+'</div><b>'+esc(c.value)+'</b><span>'+esc(c.hint)+'</span></div>').join('');
   renderOutcome(v.outcome);
+  renderRenamedBlock(v);
+  renderIssueStrip(plan, v);
   document.getElementById('previewSection').classList.remove('hidden');
   setView('table');
   document.getElementById('filters').innerHTML = [
@@ -595,6 +609,42 @@ function renderPlan(plan){
   mountPagedRows('issues',plan.issues,['文件','为什么跳过','代码','状态'],
     i=>'<tr><td>'+pathCell(i.path)+'</td><td>'+esc(issueText(i.code,i.message))+'</td><td class="muted">'+esc(i.code)+'</td><td>'+esc(i.final_status)+'</td></tr>',{total:plan.issue_total,empty:'没有异常项。'});
   updateExecPanel(v);
+  const issueCard = document.querySelector('#cards .card:nth-child(7)');
+  if(issueCard){
+    issueCard.classList.add('clickable'); issueCard.setAttribute('role','button'); issueCard.tabIndex = 0; issueCard.title = '点击查看异常项清单';
+    const open = ()=>openIssues();
+    issueCard.onclick = open;
+    issueCard.onkeydown = e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); open(); } };
+  }
+}
+// 异常集中入口：预览页直接给出「哪些地方需要注意」，一键跳到完整清单（清单仍只在诊断页维护一份）。
+function openIssues(){
+  setTab('diag');
+  const title = document.getElementById('issuesTitle');
+  if(title) title.scrollIntoView({block:'start'});
+}
+function renderIssueStrip(plan, v){
+  const strip = document.getElementById('issueStrip');
+  const total = plan.issue_total || 0;
+  if(!total){ strip.classList.add('hidden'); strip.innerHTML=''; return; }
+  const reasons = (v.issue_summary||[]).map(item=>esc(issueText(item.code,item.message))+' <b>×'+item.count+'</b>').join('、');
+  const more = (v.issue_summary||[]).length < total && (v.issue_summary||[]).reduce((a,i)=>a+i.count,0) < total ? ' 等' : '';
+  strip.innerHTML = '<span><b>'+fmtCount(total)+' 个文件不会被整理</b>：<span class="issue-reasons">'+(reasons||'见清单')+more+'</span></span>'
+    + '<button type="button" class="secondary" onclick="openIssues()">查看全部异常项</button>';
+  strip.classList.remove('hidden');
+}
+// 同名处理可视化：撞名文件从哪来、最后叫什么、依据哪条规则；超过样例上限的提示去对照表「只看改名」。
+function renderRenamedBlock(v){
+  const block = document.getElementById('renamedBlock'), list = document.getElementById('renamedList'), summary = document.getElementById('renamedSummary');
+  const samples = v.renamed_samples || [];
+  const total = v.counts.renamed || 0;
+  if(!total || !samples.length){ block.classList.add('hidden'); return; }
+  summary.textContent = '同名处理详情：'+fmtCount(total)+' 个文件撞名，已用来源目录做前缀区分（显示前 '+samples.length+' 个）';
+  list.innerHTML = '<table><thead><tr><th>资源包</th><th>原来在哪</th><th>整理后叫什么</th><th>依据</th></tr></thead><tbody>'
+    + samples.map(r=>'<tr data-copy="'+esc(r.before)+'"><td>'+esc(r.root_name)+'</td><td>'+pathCell(r.before)+'</td><td>'+pathCell(r.after)+' <span class="badge warn">改名</span></td><td>'+esc(r.why)+'</td></tr>').join('')
+    + '</tbody></table>'
+    + (total>samples.length ? '<p class="muted">还有 '+(total-samples.length)+' 个未列出：在路径对照表里点「只看改名」可逐页核对。</p>' : '');
+  block.classList.remove('hidden');
 }
 function rowHtml(g,r){
   const tag = r.renamed ? ' <span class="badge warn">改名</span>' : '';
@@ -671,7 +721,22 @@ function treeSide(title, side, data, which){
       nodes[parent || ''].children.push(ghost);
     });
   }
+  // 「只看会变的 / 只看改名 / 只看原地不动」对树同样生效：隐藏无关目录但保留其祖先，层级关系不断。
+  const nodeChanged = n=>((n.d.moving||0)+(n.d.arriving||0))>0;
+  const nodeRenamed = n=>(n.d.renamed||0)>0;
+  // 「只看原地不动」= 该目录里直接放着位置和名字都不变的文件（与对照表「原地不动」行同一口径）
+  const nodeSame = n=>(n.d.files-((n.d.moving||0)+(n.d.arriving||0)))>0;
+  const mark = new Map();
+  const keep = n=>{
+    if(mark.has(n)) return mark.get(n);
+    const self = filterMode==='changed' ? nodeChanged(n) : filterMode==='renamed' ? nodeRenamed(n) : filterMode==='same' ? nodeSame(n) : true;
+    const result = self || (filterMode!=='all' && n.children.some(c=>keep(c)));
+    mark.set(n, result);
+    return result;
+  };
+  const filterNote = filterMode==='all' ? '' : '<p class="tree-note-filter">'+(filterMode==='changed'?'仅显示有文件换位置的目录':filterMode==='renamed'?'仅显示有文件改名的目录':'仅显示直接放有「原地不动」文件的目录')+'（层级保留，可切回「全部」）</p>';
   const renderNode = (node, depth)=>{
+    if(!keep(node)) return '';
     const d = node.d;
     const isRoot = !d.path;
     const label = isRoot ? esc(data.root_name)+(which==='after' && data.mode==='copy' ? '（输出目录中的副本）' : '') : esc(d.path.split(/[\\/]/).pop());
@@ -686,7 +751,8 @@ function treeSide(title, side, data, which){
   };
   const roots = order.map(k=>nodes[k]).filter(n=>!(n.d.path && nodes[treeParent(n.d.path)]));
   const truncated = side.truncated ? '<p class="tree-note">目录太多，只列出前 '+side.dirs.length+' 个（共 '+fmtCount(side.total)+' 个）；完整清单请用路径对照表。</p>' : '';
-  return '<div><h4>'+title+' · 最深 '+side.max_depth+' 层</h4><div class="tree-body"><ul>'+roots.map(n=>renderNode(n, 0)).join('')+'</ul></div>'+truncated+'</div>';
+  const body = roots.map(n=>renderNode(n, 0)).join('');
+  return '<div><h4>'+title+' · 最深 '+side.max_depth+' 层</h4><div class="tree-body">'+filterNote+'<ul>'+(body||'<li class="muted">当前筛选下没有目录。</li>')+'</ul></div>'+truncated+'</div>';
 }
 // 固定页大小，不累计 DOM 或历史文件行；资源包导航仅保留当前一段选项。
 const PREVIEW_PAGE = 80, GROUP_OPTIONS = 100;
@@ -785,7 +851,7 @@ function updateExecPanel(v){
   }
   document.getElementById('execResult').innerHTML = '';
 }
-function setFilter(f){filterMode=f;document.querySelectorAll('#filters .chip').forEach(c=>{const on=c.dataset.f===f;c.classList.toggle('active',on);c.setAttribute('aria-pressed',String(on));});return initPreviewGroups();}
+function setFilter(f){filterMode=f;document.querySelectorAll('#filters .chip').forEach(c=>{const on=c.dataset.f===f;c.classList.toggle('active',on);c.setAttribute('aria-pressed',String(on));});if(viewMode==='tree'&&lastPlan){refreshGroupNav();renderTree();return Promise.resolve();}return initPreviewGroups();}
 const runDuplicate = guard(async function runDuplicate(){
   clearDuplicateState();
   const requestedRoot = cleanPath(root.value);

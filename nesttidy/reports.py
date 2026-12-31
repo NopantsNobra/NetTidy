@@ -91,6 +91,10 @@ _R5_SAMPLE_LIMIT = 5
 # 目录树对照：小包直接附文件名（一眼看懂剥壳），大包只给目录与计数，避免 JSON 和 DOM 随文件数膨胀。
 TREE_FILE_NAMES = 200
 TREE_FILE_NAMES_PER_DIR = 6
+# 同名处理样例上限：撞名通常只有几十个，超过的让用户在路径对照表里点「只看改名」分页查看。
+RENAMED_SAMPLE_LIMIT = 50
+# 异常摘要只列前几种原因；完整清单仍在诊断页签分页查看。
+ISSUE_SUMMARY_LIMIT = 6
 
 
 def _norm_path(value: str) -> str:
@@ -336,6 +340,7 @@ def readable_plan_view(plan: OperationPlan, row_limit: int = 0, folder_limit: in
     groups: dict[str, dict] = {}
     renamed = in_place = changed = 0
     total_bytes = 0
+    renamed_samples: list[dict] = []
     for mapping in plan.mappings:
         root = _root_for(mapping.original_path, roots, lookup, root_cache)
         bucket = groups.get(root)
@@ -347,6 +352,7 @@ def readable_plan_view(plan: OperationPlan, row_limit: int = 0, folder_limit: in
         emit = not summary_only and (row_limit <= 0 or bucket["rows_shown"] < row_limit) and (
             total_row_limit <= 0 or rows_emitted < total_row_limit
         )
+        row = None
         if emit:
             row = _readable_row(plan, mapping, root)
             bucket["rows"].append(row)
@@ -366,6 +372,16 @@ def readable_plan_view(plan: OperationPlan, row_limit: int = 0, folder_limit: in
         if is_renamed:
             renamed += 1
             bucket["renamed"] += 1
+            # 同名处理样例：撞名才有，数量少；为样例补造整行（未 emit 时）不影响大包性能。
+            if len(renamed_samples) < RENAMED_SAMPLE_LIMIT:
+                sample = row if row is not None else _readable_row(plan, mapping, root)
+                renamed_samples.append({
+                    "root_name": bucket["root_name"],
+                    "before": sample["before"],
+                    "after": sample["after"],
+                    "why": sample["why"],
+                    "trace": next((t for t in reversed(mapping.conflict_resolution_trace) if t.startswith("R5")), ""),
+                })
     folders = []
     folder_total = 0
     for op in plan.operations:
@@ -389,6 +405,11 @@ def readable_plan_view(plan: OperationPlan, row_limit: int = 0, folder_limit: in
     if plan.output_root:
         folders_hint = "当前是复制到输出目录，源目录里的空壳原样保留"
     outcome = outcome_stats(plan, root_cache=root_cache, renamed=renamed, folders_removed=folder_total)
+    issue_counts: dict[str, dict] = {}
+    for item in plan.issues:
+        entry = issue_counts.setdefault(item.code, {"code": item.code, "message": item.message, "count": 0})
+        entry["count"] += 1
+    issue_summary = sorted(issue_counts.values(), key=lambda e: (-e["count"], e["code"]))[:ISSUE_SUMMARY_LIMIT]
     cards = [
         {"label": "资源包", "value": len(roots), "hint": "每个子文件夹算一个独立资源包"},
         {"label": "会换位置的文件", "value": moved, "hint": "从深层子文件夹提到资源包根部"},
@@ -419,6 +440,8 @@ def readable_plan_view(plan: OperationPlan, row_limit: int = 0, folder_limit: in
         "counts": {"moved": moved, "renamed": renamed, "changed": changed, "folders": folder_total,
                    "in_place": in_place, "total": len(plan.mappings)},
         "outcome": outcome,
+        "renamed_samples": renamed_samples,
+        "issue_summary": issue_summary,
     }
 
 
@@ -490,17 +513,20 @@ def package_tree(plan: OperationPlan, root: str, limit: int = 2000,
     after: dict[str, dict] = {}
     files_before = files_after = 0
 
-    def bump(table: dict[str, dict], rel_dir: str, name: str, *, leaving: bool = False, arriving: bool = False) -> None:
+    def bump(table: dict[str, dict], rel_dir: str, name: str, *, leaving: bool = False, arriving: bool = False,
+             renamed: bool = False) -> None:
         key = _norm_path(rel_dir) if rel_dir else ""
         node = table.get(key)
         if node is None:
             node = table[key] = {"path": rel_dir, "depth": len([p for p in rel_dir.split(os.sep) if p]) if rel_dir else 0,
-                                 "files": 0, "moving": 0, "arriving": 0, "names": []}
+                                 "files": 0, "moving": 0, "arriving": 0, "renamed": 0, "names": []}
         node["files"] += 1
         if leaving:
             node["moving"] += 1
         if arriving:
             node["arriving"] += 1
+        if renamed:
+            node["renamed"] += 1
         if len(node["names"]) < TREE_FILE_NAMES_PER_DIR:
             node["names"].append(name)
 
@@ -509,8 +535,9 @@ def package_tree(plan: OperationPlan, root: str, limit: int = 2000,
         rel_after = _rel(mapping.planned_target_path, base_after) if base_after else mapping.planned_target_path
         name = os.path.basename(mapping.original_path)
         changed = _norm_path(rel_before) != _norm_path(rel_after)
-        bump(before, os.path.dirname(rel_before), name, leaving=changed)
-        bump(after, os.path.dirname(rel_after), os.path.basename(mapping.planned_target_path), arriving=changed)
+        is_renamed = name != os.path.basename(mapping.planned_target_path)
+        bump(before, os.path.dirname(rel_before), name, leaving=changed, renamed=is_renamed)
+        bump(after, os.path.dirname(rel_after), os.path.basename(mapping.planned_target_path), arriving=changed, renamed=is_renamed)
         files_before += 1
         files_after += 1
     show_names = len(bucket) <= TREE_FILE_NAMES
@@ -525,6 +552,8 @@ def package_tree(plan: OperationPlan, root: str, limit: int = 2000,
                 item["moving"] = node["moving"]
             if node["arriving"]:
                 item["arriving"] = node["arriving"]
+            if node["renamed"]:
+                item["renamed"] = node["renamed"]
             if show_names:
                 item["names"] = node["names"]
             nodes.append(item)

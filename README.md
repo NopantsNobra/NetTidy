@@ -4,7 +4,7 @@
 
 **面向下载资源与本地媒体库的 Windows 离线目录整理工具。先看清文件会去哪里，再决定是否执行。**
 
-![Version](https://img.shields.io/badge/version-1.15.0-166451)
+![Version](https://img.shields.io/badge/version-1.16.0-166451)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB)
 [![Windows regression](https://github.com/NopantsNobra/NetTidy/actions/workflows/windows-regression.yml/badge.svg?branch=main)](https://github.com/NopantsNobra/NetTidy/actions/workflows/windows-regression.yml)
 [![Browser smoke](https://github.com/NopantsNobra/NetTidy/actions/workflows/browser-smoke.yml/badge.svg?branch=main)](https://github.com/NopantsNobra/NetTidy/actions/workflows/browser-smoke.yml)
@@ -23,13 +23,13 @@
 
 | 功能 | 说明 |
 | --- | --- |
-| 整理预览 | 只读扫描并生成冻结计划，查看每条文件的去向、动作与原因；可切换「路径对照表 / 目录树对照」两种视图 |
-| 整理效果 | 一眼看清层级、含文件的目录数、文件数守恒、同名处理与覆盖 0，数字全部来自冻结计划 |
+| 整理预览 | 只读扫描并生成冻结计划，查看每条文件的去向、动作与原因；可切换「路径对照表 / 目录树对照」两种视图，筛选条对两种视图同时生效 |
+| 整理效果 | 一眼看清层级、含文件的目录数、文件数守恒、同名处理与覆盖 0，数字全部来自冻结计划；同名处理详情列出来源、最终名与依据 |
 | 复制整理 | 写入独立输出目录，源目录保持不变；适合首次使用与做种目录 |
 | 原地整理 | 在资源包内移动、改名与清理空目录；执行前确认（含做种/媒体库提醒），事后可撤销 |
 | 重复文件 | 初筛 + 全文签名复核，逐组保留一份，默认移入 Windows 回收站；跨页勾选有汇总与清单 |
 | 文件属性修复 | 主动清除只读、隐藏与 Zone.Identifier（网络来源标记）等属性，并说明影响 |
-| 诊断与报告 | 规则命中、异常项、任务历史（页头直达），以及 CSV/JSON/Markdown 报告 |
+| 诊断与报告 | 规则命中、异常项（预览页有摘要条与直达入口）、任务历史（页头直达），以及 CSV/JSON/Markdown 报告 |
 
 网页端提供四个独立页签、最近目录快捷入口、整理方式说明卡（含目标盘剩余空间）、进度反馈与窄屏布局。整理规则、接口契约与执行边界见[产品手册](docs/理巢_产品开发手册_v1.0.md)和[规则对照表](docs/规则对照表.md)。
 
@@ -41,7 +41,7 @@
 
 ## 当前状态
 
-v1.15.0，规则版本 `P0-R0-R5-R6-v5`（规则语义未变）。Windows 双版本与 Chromium 回归通过；维护者已在 20–30 万文件量级的真实目录中使用。性能实验口径、未验收项与后续裁决见[路线图](ROADMAP.md)。
+v1.16.0，规则版本 `P0-R0-R5-R6-v5`（规则语义未变）。Windows 双版本与 Chromium 回归通过；维护者已在 20–30 万文件量级的真实目录中使用。性能实验口径、未验收项与后续裁决见[路线图](ROADMAP.md)。
 
 ## 项目资料
 

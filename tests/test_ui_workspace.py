@@ -28,6 +28,14 @@ class WorkspaceVisualContractTests(unittest.TestCase):
         self.assertIn('正在做种', INDEX_HTML)
         self.assertIn('媒体库', INDEX_HTML)
 
+    def test_v116_preview_finishing_contracts(self):
+        """v1.16.0：树视图随筛选联动、同名处理块、异常摘要条与异常卡片直达入口。"""
+        for marker in ('renamed_samples', 'renderRenamedBlock(', 'id="renamedBlock"', '只看改名',
+                       'issue_summary', 'renderIssueStrip(', 'id="issueStrip"', 'openIssues(', 'id="issuesTitle"',
+                       "issueCard.classList.add('clickable')", 'nodeSame', 'tree-note-filter',
+                       '仅显示有文件换位置的目录', '仅显示有文件改名的目录'):
+            self.assertIn(marker, INDEX_HTML, marker)
+
     def test_keyboard_and_risk_feedback(self):
         for marker in ('button:focus-visible', 'prefers-reduced-motion:reduce',
                        'aria-pressed', 't.tabIndex = on ? 0 : -1',

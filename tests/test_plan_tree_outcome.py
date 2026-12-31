@@ -124,6 +124,63 @@ class PackageTreeTests(unittest.TestCase):
             self.assertEqual(tree["files"], tree["files_after"])
 
 
+class RenamedAndIssueSummaryTests(unittest.TestCase):
+    """v1.16.0：同名处理样例与异常摘要——都从冻结计划派生，供预览页直接解释「改成了什么名」「哪里要注意」。"""
+
+    def _r5_fixture(self, base: Path) -> Path:
+        resource = base / "srcC" / "R"
+        for rel in ("分叉一/cover.jpg", "分叉二/cover.jpg", "合集/外壳/内层/deep.txt", "说明.txt", "未完成.part"):
+            target = resource / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("x", encoding="utf-8")
+        return base / "srcC"
+
+    def test_renamed_samples_explain_source_and_final_name(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            plan = build_plan(str(self._r5_fixture(Path(tmp).resolve())), "batch")
+            view = plan_display_stats(plan)["readable"]
+            self.assertEqual(view["counts"]["renamed"], 2)
+            samples = view["renamed_samples"]
+            self.assertEqual(len(samples), 2)
+            self.assertEqual({s["before"].replace(os.sep, "/") for s in samples}, {"分叉一/cover.jpg", "分叉二/cover.jpg"})
+            self.assertEqual({s["after"].replace(os.sep, "/") for s in samples}, {"分叉一-cover.jpg", "分叉二-cover.jpg"})
+            self.assertTrue(all(s["root_name"] == "R" for s in samples))
+            self.assertTrue(all(s["why"] for s in samples))
+            self.assertTrue(all(s["trace"].startswith("R5") for s in samples))
+
+    def test_renamed_samples_are_bounded(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            resource = base / "many" / "R"
+            for index in range(60):
+                (resource / f"分支{index:02d}").mkdir(parents=True)
+                (resource / f"分支{index:02d}" / "cover.jpg").write_text("x", encoding="utf-8")
+            plan = build_plan(str(base / "many"), "batch")
+            view = plan_display_stats(plan)["readable"]
+            self.assertEqual(view["counts"]["renamed"], 60)
+            self.assertEqual(len(view["renamed_samples"]), 50)   # RENAMED_SAMPLE_LIMIT；其余去对照表「只看改名」
+
+    def test_issue_summary_counts_every_issue_by_code(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            plan = build_plan(str(self._r5_fixture(Path(tmp).resolve())), "batch")
+            view = plan_display_stats(plan)["readable"]
+            summary = {item["code"]: item["count"] for item in view["issue_summary"]}
+            self.assertEqual(summary.get("DOWNLOAD_IN_PROGRESS"), 1)
+            self.assertEqual(sum(summary.values()), len(plan.issues))
+            self.assertEqual(view["cards"][6]["label"], "异常项")
+            self.assertEqual(view["cards"][6]["value"], len(plan.issues))
+
+    def test_tree_dirs_carry_renamed_counts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._r5_fixture(Path(tmp).resolve())
+            plan = build_plan(str(root), "batch")
+            tree = package_tree(plan, str(root / "R"))
+            before = {d["path"]: d for d in tree["before"]["dirs"]}
+            self.assertEqual(sum(d.get("renamed", 0) for d in before.values()), 2)
+            after_root = next(d for d in tree["after"]["dirs"] if d["path"] == "")
+            self.assertEqual(after_root["renamed"], 2)
+
+
 class PlanTreeEndpointTests(unittest.TestCase):
     def setUp(self) -> None:
         web.PLANS.clear()
