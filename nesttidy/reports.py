@@ -88,6 +88,9 @@ _RULE_NAMES = {
 }
 _RULE_CODES = tuple(_RULE_NAMES)
 _R5_SAMPLE_LIMIT = 5
+# 目录树对照：小包直接附文件名（一眼看懂剥壳），大包只给目录与计数，避免 JSON 和 DOM 随文件数膨胀。
+TREE_FILE_NAMES = 200
+TREE_FILE_NAMES_PER_DIR = 6
 
 
 def _norm_path(value: str) -> str:
@@ -385,6 +388,7 @@ def readable_plan_view(plan: OperationPlan, row_limit: int = 0, folder_limit: in
     folders_hint = "只在文件被提走后变空才清"
     if plan.output_root:
         folders_hint = "当前是复制到输出目录，源目录里的空壳原样保留"
+    outcome = outcome_stats(plan, root_cache=root_cache, renamed=renamed, folders_removed=folder_total)
     cards = [
         {"label": "资源包", "value": len(roots), "hint": "每个子文件夹算一个独立资源包"},
         {"label": "会换位置的文件", "value": moved, "hint": "从深层子文件夹提到资源包根部"},
@@ -414,6 +418,129 @@ def readable_plan_view(plan: OperationPlan, row_limit: int = 0, folder_limit: in
         "folder_total": folder_total,
         "counts": {"moved": moved, "renamed": renamed, "changed": changed, "folders": folder_total,
                    "in_place": in_place, "total": len(plan.mappings)},
+        "outcome": outcome,
+    }
+
+
+def _after_base(plan: OperationPlan, root: str) -> str:
+    """整理后的阅读基准：copy 模式是「输出目录里的同名资源包」，否则就是资源包根本身。"""
+    if plan.output_root and root:
+        return os.path.join(plan.output_root, os.path.basename(root))
+    return root
+
+
+def outcome_stats(plan: OperationPlan, root_cache: dict[str, str] | None = None,
+                  renamed: int | None = None, folders_removed: int | None = None) -> dict:
+    """整理效果：用冻结计划的映射算「层级 / 含文件的目录数 / 文件数守恒 / 同名处理 / 覆盖」。
+
+    - 目录按「含有文件的目录」计数（纯空壳不在映射里，它们由 rmdir 另行统计），前后口径一致；
+    - 层级取文件相对资源包根的最深层数（文件在根目录 = 0 层）；
+    - 文件数前后必然相等——这是整理不改内容的硬保证，也是用户最想确认的一条；
+    - 覆盖为 0 是规则保证（撞名改前缀、执行层拒绝 TARGET_CONFLICT），不是统计值。
+    """
+    roots = list(plan.resource_roots)
+    lookup = _root_lookup(roots)
+    cache = root_cache if root_cache is not None else {}
+    dirs_before: set[str] = set()
+    dirs_after: set[str] = set()
+    depth_before = depth_after = 0
+    for mapping in plan.mappings:
+        root = _root_for(mapping.original_path, roots, lookup, cache)
+        rel_before = _rel(mapping.original_path, root) if root else mapping.original_path
+        rel_after = _rel(mapping.planned_target_path, _after_base(plan, root)) if root else mapping.planned_target_path
+        dir_before = os.path.dirname(rel_before)
+        dir_after = os.path.dirname(rel_after)
+        dirs_before.add(_norm_path(dir_before) if dir_before else "")
+        dirs_after.add(_norm_path(dir_after) if dir_after else "")
+        depth_before = max(depth_before, len([p for p in dir_before.split(os.sep) if p]) if dir_before else 0)
+        depth_after = max(depth_after, len([p for p in dir_after.split(os.sep) if p]) if dir_after else 0)
+    note = ("以上是「源目录现状」与「输出目录中的副本」之间的结构对比；源目录本身不会被改动。"
+            if plan.output_root else
+            "以上是源目录整理前后的结构对比；文件只换位置或改名，内容不变。")
+    return {
+        "files": len(plan.mappings),
+        "dirs_before": len(dirs_before),
+        "dirs_after": len(dirs_after),
+        "depth_before": depth_before,
+        "depth_after": depth_after,
+        "renamed": renamed if renamed is not None else sum(
+            1 for m in plan.mappings if os.path.basename(m.original_path) != os.path.basename(m.planned_target_path)),
+        "folders_removed": folders_removed if folders_removed is not None else sum(
+            1 for op in plan.operations if op.op_type == "rmdir"),
+        "overwrites": 0,
+        "note": note,
+    }
+
+
+def package_tree(plan: OperationPlan, root: str, limit: int = 2000,
+                 index: dict[str, list[MappingEntry]] | None = None) -> dict:
+    """单个资源包的「整理前 / 整理后」目录清单，供前端拼成两棵对照树。
+
+    只用冻结计划的映射派生（不在前端重推规则，预览与执行因此不可能不一致）。
+    按目录计数而非按文件：一个包再大，目录数通常也只有几百；超过 limit 的包只下发前 limit 个目录并标注
+    truncated，让用户改用路径对照表核查。小包（文件 ≤ TREE_FILE_NAMES）附带文件名，方便一眼看懂剥壳效果。
+    """
+    if not root:
+        raise ValueError("缺少资源包路径")
+    bucket = index.get(root, []) if index is not None else build_mapping_index(plan).get(root, [])
+    if not bucket and root not in plan.resource_roots:
+        raise ValueError("资源包不属于该计划，请重新试运行")
+    base_after = _after_base(plan, root)
+    before: dict[str, dict] = {}
+    after: dict[str, dict] = {}
+    files_before = files_after = 0
+
+    def bump(table: dict[str, dict], rel_dir: str, name: str, *, leaving: bool = False, arriving: bool = False) -> None:
+        key = _norm_path(rel_dir) if rel_dir else ""
+        node = table.get(key)
+        if node is None:
+            node = table[key] = {"path": rel_dir, "depth": len([p for p in rel_dir.split(os.sep) if p]) if rel_dir else 0,
+                                 "files": 0, "moving": 0, "arriving": 0, "names": []}
+        node["files"] += 1
+        if leaving:
+            node["moving"] += 1
+        if arriving:
+            node["arriving"] += 1
+        if len(node["names"]) < TREE_FILE_NAMES_PER_DIR:
+            node["names"].append(name)
+
+    for mapping in bucket:
+        rel_before = _rel(mapping.original_path, root)
+        rel_after = _rel(mapping.planned_target_path, base_after) if base_after else mapping.planned_target_path
+        name = os.path.basename(mapping.original_path)
+        changed = _norm_path(rel_before) != _norm_path(rel_after)
+        bump(before, os.path.dirname(rel_before), name, leaving=changed)
+        bump(after, os.path.dirname(rel_after), os.path.basename(mapping.planned_target_path), arriving=changed)
+        files_before += 1
+        files_after += 1
+    show_names = len(bucket) <= TREE_FILE_NAMES
+
+    def side(table: dict[str, dict]) -> dict:
+        ordered = sorted(table.values(), key=lambda node: (node["path"].casefold(), node["path"]))
+        total = len(ordered)
+        nodes = []
+        for node in ordered[:limit]:
+            item = {"path": node["path"], "depth": node["depth"], "files": node["files"]}
+            if node["moving"]:
+                item["moving"] = node["moving"]
+            if node["arriving"]:
+                item["arriving"] = node["arriving"]
+            if show_names:
+                item["names"] = node["names"]
+            nodes.append(item)
+        return {"dirs": nodes, "total": total, "truncated": total > len(nodes),
+                "max_depth": max((node["depth"] for node in ordered), default=0)}
+
+    return {
+        "root_path": root,
+        "root_name": Path(root).name if root else "",
+        "mode": "copy" if plan.output_root else "move",
+        "output_root": plan.output_root,
+        "files": files_before,
+        "files_after": files_after,
+        "show_names": show_names,
+        "before": side(before),
+        "after": side(after),
     }
 
 

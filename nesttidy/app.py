@@ -114,7 +114,7 @@ def main() -> None:
     dedupe_cmd.add_argument("--report-dir", help="删除日志落到这里（默认 理巢报告/ 下的新目录）")
     dedupe_cmd.add_argument("--confirm", action="store_true", help="确认执行删除（必须显式给出）")
 
-    repair_cmd = sub.add_parser("repair", help="主动权限修复，默认不执行任何修复项")
+    repair_cmd = sub.add_parser("repair", help="主动文件属性修复（只读 / 隐藏 / Zone.Identifier），默认不执行任何修复项")
     repair_cmd.add_argument("selected_root")
     repair_cmd.add_argument("--clear-readonly", action="store_true")
     repair_cmd.add_argument("--clear-hidden", action="store_true")

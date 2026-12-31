@@ -11,6 +11,23 @@ class WorkspaceVisualContractTests(unittest.TestCase):
                        'role="tabpanel"', 'aria-label="整理前后对照"'):
             self.assertIn(marker, INDEX_HTML)
 
+    def test_v115_operation_experience_contracts(self):
+        """v1.15.0：最近目录、整理方式说明卡、整理效果、目录树对照、路径复制、历史入口、术语。"""
+        for marker in ('id="recentRoots"', 'data-recent=', 'data-forget=', 'forgetRecent(',
+                       'id="modeCard"', 'renderModeCard(', 'target_free_bytes', 'free_bytes',
+                       'id="outcome"', 'renderOutcome(', '覆盖已有文件', '文件数量',
+                       'id="viewSwitch"', 'data-view="tree"', 'setView(', 'renderTree(', '/api/plan/tree',
+                       'data-copy=', 'fallbackCopy(', 'id="historyLink"', 'openHistory(', 'id="historyTitle"',
+                       '查看已选清单', '清空跨页选择', '跨页累计', 'showSelectedList(', 'clearSelection(',
+                       '文件属性修复', '执行所选属性修复', 'Zone.Identifier（网络来源标记）'):
+            self.assertIn(marker, INDEX_HTML, marker)
+        # 「权限修复」作为页签/面板名已退役，避免被当成 NTFS 权限工具；解释段里允许出现该词
+        self.assertNotIn('<b>权限修复</b>', INDEX_HTML)
+        self.assertNotIn('<h2>权限修复</h2>', INDEX_HTML)
+        # 做种/媒体库警示必须出现在原地整理的确认里
+        self.assertIn('正在做种', INDEX_HTML)
+        self.assertIn('媒体库', INDEX_HTML)
+
     def test_keyboard_and_risk_feedback(self):
         for marker in ('button:focus-visible', 'prefers-reduced-motion:reduce',
                        'aria-pressed', 't.tabIndex = on ? 0 : -1',

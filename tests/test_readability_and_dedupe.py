@@ -628,7 +628,7 @@ class ProgressAndRepairTests(unittest.TestCase):
         need = {
             "preview": ("makePlan(", "确认执行", "executePlan("),
             "dup": ("runDuplicate(", "诊断重复文件", "dupTools"),
-            "repair": ("runRepair(", "执行所选权限修复"),
+            "repair": ("runRepair(", "执行所选属性修复"),  # v1.15.0：「权限修复」更名「文件属性修复」，避免被当成 NTFS 权限工具
             "diag": ("loadHistory(", "makePlan(true)", "刷新历史"),
         }
         for name, markers in need.items():

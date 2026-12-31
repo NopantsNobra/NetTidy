@@ -185,17 +185,70 @@ pre{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);bor
 .steps b{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--accent);color:#245342;font-size:11px}
 @media(max-width:1050px){.workspace-flow{grid-template-columns:minmax(0,1fr);gap:7px}.flow-arrow{height:14px;transform:rotate(90deg);font-size:16px}.flow-node{padding:12px 14px}.flow-step{margin-bottom:8px}}
 @media(max-width:700px){.workspace-flow{margin-top:10px}.flow-node{padding:11px}.steps{gap:8px 14px}.flow-node label[for=execMode]{margin-top:8px}}
+
+/* v1.15.0 操作体验专项：最近目录、整理方式说明卡、整理效果、目录树对照、路径分色与复制 */
+.recent{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0;font-size:12px;color:var(--mute)}
+.recent .recent-label{margin-right:2px}
+.recent button.chip{min-height:26px;padding:3px 8px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent button.chip.current{background:var(--accent);color:var(--ok);border-color:#9abdae}
+.recent button.rm{min-height:22px;min-width:22px;padding:0 6px;margin:0;font-size:12px;line-height:1;background:transparent;border-color:transparent;color:var(--mute)}
+.recent button.rm:hover:not(:disabled){background:#eef3f0;color:var(--bad);border-color:transparent}
+.mode-card{border:1px solid #cddfd5;border-radius:9px;background:#f6faf7;padding:10px 12px;margin-top:9px;font-size:12.5px;line-height:1.5}
+.mode-card .mc-title{font-weight:700;color:var(--ok);margin-bottom:3px}
+.mode-card .mc-desc{margin:0 0 6px}
+.mode-card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0}
+.mode-card dt{color:var(--mute);white-space:nowrap}
+.mode-card dd{margin:0;overflow-wrap:anywhere}
+.mode-card .mc-warn{color:var(--warn);margin-top:6px}
+.mode-card .mc-ok{color:var(--ok);margin-top:6px}
+.outcome{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0 0}
+.outcome>div{border:1px solid #cddfd5;background:#f3f9f5;border-radius:8px;padding:9px 11px;min-width:0}
+.outcome .metric-label{color:#40594f;font-size:12px;font-weight:600}
+.outcome b{display:block;font-size:17px;line-height:1.3;margin:2px 0;color:var(--ink);font-variant-numeric:tabular-nums}
+.outcome b .arrow{color:var(--ok);font-weight:600;padding:0 7px;font-size:15px}
+.outcome b .before{color:var(--mute);font-weight:500}
+.outcome b .after{color:var(--ok);font-weight:700}
+.outcome b .same{color:var(--ok)}
+.outcome span{display:block;color:var(--mute);font-size:11.5px}
+.outcome-note{margin:6px 2px 0}
+.tree{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0}
+.tree>div{border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0;overflow:hidden}
+.tree h4{margin:0;padding:8px 12px;background:#f6f9f7;border-bottom:1px solid var(--line);font-size:13px}
+.tree .tree-body{max-height:52vh;overflow:auto;padding:6px 10px}
+.tree ul{list-style:none;margin:0;padding-left:16px}
+.tree>div>div>ul{padding-left:2px}
+.tree li{padding:1px 0;font-size:12.5px;overflow-wrap:anywhere}
+.tree summary{cursor:pointer;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:2px 0}
+.tree summary::-webkit-details-marker{color:var(--mute)}
+.tree .dir{font-weight:650}
+.tree .cnt{color:var(--mute);font-size:11.5px;font-variant-numeric:tabular-nums}
+.tree .names{color:var(--mute);font-size:11.5px;padding-left:22px}
+.tree .ghost{color:var(--mute);text-decoration:line-through;opacity:.75}
+.tree summary{gap:8px}
+.tree .names code{font-size:11.5px}
+.tree .tree-note{margin:0;padding:8px 12px;border-top:1px solid var(--line);color:var(--mute);font-size:12px}
+.pcell{cursor:copy}
+.pcell .pdir{color:var(--mute)}
+.pcell b{font-weight:650;color:var(--ink)}
+.pcell code,.pcell{font-family:Consolas,"Courier New",monospace;font-size:12px;overflow-wrap:anywhere}
+.selbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.selbox .sel-summary{padding:4px 9px;border-radius:6px;background:var(--accent);color:var(--ok);font-weight:600}
+.header-actions{display:flex;align-items:center;gap:10px}
+button.header-link{background:transparent;border-color:#cbd8d2;color:var(--ink);margin:0;min-height:34px}
+button.header-link:hover:not(:disabled){background:var(--accent);border-color:#9ebcb0}
+@media (max-width:900px){.tree{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.outcome{grid-template-columns:repeat(2,minmax(0,1fr))}.recent button.chip{max-width:100%}}
 </style>
 </head>
 <body>
-<header><div class="masthead"><div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="#edf7f1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h9l3 3h12v12H4z"/><path d="M7 7h8l3 3h7M9 18h14M9 22h9"/></svg></div><div><h1>理巢 <span>NestTidy</span></h1><p>本地文件整理工作台 · 先预览，再执行</p></div></div><span class="local-state">本地离线 · 试运行只读</span></div></header>
+<header><div class="masthead"><div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="#edf7f1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h9l3 3h12v12H4z"/><path d="M7 7h8l3 3h7M9 18h14M9 22h9"/></svg></div><div><h1>理巢 <span>NestTidy</span></h1><p>本地文件整理工作台 · 先预览，再执行</p></div></div><div class="header-actions"><span class="local-state">本地离线 · 试运行只读</span><button type="button" class="header-link" id="historyLink" onclick="openHistory()">任务历史</button></div></div></header>
 <main>
-<div class="tabs" id="tabs"><span class="tab active" role="tab" tabindex="0" aria-selected="true" id="tab-preview" aria-controls="panel-preview" data-tab="preview"><b>整理预览</b><small>看清会怎么变，再执行</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-dup" aria-controls="panel-dup" data-tab="dup"><b>重复文件</b><small>两阶段比对，点选删除</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-repair" aria-controls="panel-repair" data-tab="repair"><b>权限修复</b><small>只读 / 隐藏 / 网络标记</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-diag" aria-controls="panel-diag" data-tab="diag"><b>诊断信息</b><small>异常项、规则、历史</small></span></div>
+<div class="tabs" id="tabs"><span class="tab active" role="tab" tabindex="0" aria-selected="true" id="tab-preview" aria-controls="panel-preview" data-tab="preview"><b>整理预览</b><small>看清会怎么变，再执行</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-dup" aria-controls="panel-dup" data-tab="dup"><b>重复文件</b><small>两阶段比对，点选删除</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-repair" aria-controls="panel-repair" data-tab="repair"><b>文件属性修复</b><small>只读 / 隐藏 / 网络来源标记</small></span><span class="tab" role="tab" tabindex="-1" aria-selected="false" id="tab-diag" aria-controls="panel-diag" data-tab="diag"><b>诊断信息</b><small>异常项、规则、任务历史</small></span></div>
 <section class="workspace-panel" aria-labelledby="workspaceTitle"><div class="workspace-heading"><h2 id="workspaceTitle">工作目录</h2><small>四个功能页共享源目录</small></div>
   <div class="workspace-flow">
-    <div class="flow-node source-node"><div class="flow-step"><span>01</span><strong>选择源目录</strong></div><label for="root">源目录</label><input type="text" id="root" placeholder="把文件夹路径粘贴到这里，例如 F:\\私人定制\\【系列作品】" autocomplete="off" spellcheck="false"><p class="roothint" id="rootHint"></p></div>
+    <div class="flow-node source-node"><div class="flow-step"><span>01</span><strong>选择源目录</strong></div><label for="root">源目录</label><input type="text" id="root" placeholder="把文件夹路径粘贴到这里，例如 F:\\私人定制\\【系列作品】" autocomplete="off" spellcheck="false"><p class="roothint" id="rootHint"></p><div class="recent" id="recentRoots" aria-label="最近使用过的目录"></div></div>
     <span class="flow-arrow" aria-hidden="true">→</span>
-    <div class="flow-node process-node"><div class="flow-step"><span>02</span><strong>设置整理方式</strong></div><label for="mode">整理单位（仅整理预览）</label><select id="mode"><option value="batch">批量：子文件夹各自成包</option><option value="single">单个：整个文件夹算一包</option></select><p class="muted" id="modeHint"></p><label for="execMode">执行方式</label><select id="execMode"><option value="move">原地整理</option><option value="copy">复制到输出目录</option></select></div>
+    <div class="flow-node process-node"><div class="flow-step"><span>02</span><strong>设置整理方式</strong></div><label for="mode">整理单位（仅整理预览）</label><select id="mode"><option value="batch">批量：子文件夹各自成包</option><option value="single">单个：整个文件夹算一包</option></select><p class="muted" id="modeHint"></p><label for="execMode">执行方式</label><select id="execMode"><option value="move">原地整理</option><option value="copy">复制到输出目录</option></select><div class="mode-card" id="modeCard" aria-live="polite"></div></div>
     <span class="flow-arrow" aria-hidden="true">→</span>
     <div class="flow-node destination-node"><div class="flow-step"><span>03</span><strong>确认输出位置</strong></div><label for="output">输出目录</label><input type="text" id="output" placeholder="例如 F:\\私人定制\\理巢输出_20261118" spellcheck="false" disabled aria-describedby="outputHint"><p id="outputHint" class="muted output-hint">原地整理会直接在源目录内调整文件位置。</p></div>
   </div>
@@ -204,12 +257,12 @@ pre{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);bor
 <div class="panel" id="panel-preview" role="tabpanel" aria-labelledby="tab-preview"><section><h2>整理预览</h2>
   <div class="bar"><button onclick="makePlan()">试运行</button><button class="secondary" onclick="exportReport()">导出报告文件</button><button class="secondary" onclick="makeManual()">生成 PDF 手册</button><span class="sp"></span></div>
   <div class="pbar"><div class="pfill" id="planFill"></div></div><p class="muted" id="planProg">尚未试运行。扫描时显示已处理的文件数量。</p>
-  <section id="summarySection" class="hidden"><div class="headline" id="headline"></div><div class="cards" id="cards"></div></section>
+  <section id="summarySection" class="hidden"><div class="headline" id="headline"></div><div class="cards" id="cards"></div><div class="outcome hidden" id="outcome" aria-label="整理效果"></div><p class="muted outcome-note hidden" id="outcomeNote"></p></section>
   <section id="previewSection" class="hidden"><div class="bar"><span class="chips" id="filters" style="margin:0"></span><span class="sp"></span><span class="muted" id="execModeSummary"></span><button id="execBtn" onclick="executePlan()">确认执行</button></div>
     <p class="muted" id="execHint" style="margin:0 0 4px"></p>
     <div class="task-progress idle" id="execProgress"><div class="pbar"><div class="pfill" id="execFill"></div></div><p class="muted" id="execProg">尚未开始。</p></div><div id="execResult" class="scrollbox"></div>
     <div class="task-progress idle" id="undoProgress"><div class="pbar"><div class="pfill" id="undoFill"></div></div><p class="muted" id="undoProg">尚未撤销。</p></div>
-    <p class="muted">左列是现在的位置（相对资源包），右列是整理后的位置；「藏了 N 层」表示这个文件现在被 N 层壳文件夹压着。<b>双击任意一行</b>在资源管理器里打开它所在的目录。</p><div class="preview-nav"><label for="groupSelect">资源包</label><select id="groupSelect"></select><button class="secondary" id="groupPrev">上一包</button><button class="secondary" id="groupNext">下一包</button><label for="groupJump">包序号</label><input type="number" id="groupJump" min="1" value="1"><button class="secondary" id="groupGo">跳转</button><span id="groupCount" class="muted"></span></div><div id="preview" class="scrollbox" tabindex="0" role="region" aria-label="整理前后对照"></div><div class="preview-nav" id="pageNav"><button class="secondary" id="pagePrev">上一页</button><button class="secondary" id="pageNext">下一页</button><span class="muted" id="pageCount" role="status"></span><label for="pageJump">跳至</label><input type="number" id="pageJump" min="1" value="1"><button class="secondary" id="pageGo">跳转</button></div></section>
+    <p class="muted">左列是现在的位置（相对资源包），右列是整理后的位置；「藏了 N 层」表示这个文件现在被 N 层壳文件夹压着。<b>双击任意一行</b>在资源管理器里打开它所在的目录，<b>单击路径</b>复制完整路径。</p><div class="preview-nav"><span class="chips" id="viewSwitch" role="group" aria-label="预览视图"><button type="button" class="chip active" data-view="table" aria-pressed="true">路径对照表</button><button type="button" class="chip" data-view="tree" aria-pressed="false">目录树对照</button></span><label for="groupSelect">资源包</label><select id="groupSelect"></select><button class="secondary" id="groupPrev">上一包</button><button class="secondary" id="groupNext">下一包</button><label for="groupJump">包序号</label><input type="number" id="groupJump" min="1" value="1"><button class="secondary" id="groupGo">跳转</button><span id="groupCount" class="muted"></span></div><div id="treeView" class="tree hidden" aria-live="polite"></div><div id="preview" class="scrollbox" tabindex="0" role="region" aria-label="整理前后对照"></div><div class="preview-nav" id="pageNav"><button class="secondary" id="pagePrev">上一页</button><button class="secondary" id="pageNext">下一页</button><span class="muted" id="pageCount" role="status"></span><label for="pageJump">跳至</label><input type="number" id="pageJump" min="1" value="1"><button class="secondary" id="pageGo">跳转</button></div></section>
   <section id="foldersSection" class="hidden"><h3>会被清掉的空文件夹</h3><p class="muted">只有文件被提走、文件夹真的变空之后才会删；非空目录一律保留。</p><div id="folders" class="scrollbox" tabindex="0" role="region" aria-label="空目录清单"></div></section>
 </section></div>
 <div class="panel hidden" id="panel-dup" role="tabpanel" aria-labelledby="tab-dup"><section><h2>重复文件</h2>
@@ -218,15 +271,16 @@ pre{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);bor
   <p class="muted">第一遍按你选的级别初筛，程序按大小和全文件内容的 SHA-256 内部签名复核（深度模式直接复用签名）：各真实重复子组独立显示，单例标成「复核剔除」，永不进入可删名单。逐个勾选要删的副本（每组至少留一份），再点删除——程序不会自己删任何东西。<b>右键任意一行</b>可在资源管理器里定位到那个文件。</p>
   <div class="pbar"><div class="pfill" id="dupFill"></div></div><p class="muted" id="dupProg">尚未诊断。</p>
   <div id="dupResult" class="scrollbox" tabindex="0" role="region" aria-label="重复文件清单"><p class="muted">尚未诊断。</p></div></section></div>
-<div class="panel hidden" id="panel-repair" role="tabpanel" aria-labelledby="tab-repair"><section><h2>权限修复</h2>
-  <div class="bar"><label><input type="checkbox" id="fixReadonly" style="width:auto"> 清除只读属性</label><label><input type="checkbox" id="fixHidden" style="width:auto"> 清除普通隐藏属性</label><label><input type="checkbox" id="fixZone" style="width:auto"> 清除 Zone.Identifier（来自网络的标记）</label><button onclick="runRepair()">执行所选权限修复</button></div>
+<div class="panel hidden" id="panel-repair" role="tabpanel" aria-labelledby="tab-repair"><section><h2>文件属性修复</h2>
+  <p class="muted">只处理三类文件属性：<b>只读</b>、<b>普通隐藏</b>、<b>网络来源标记（Zone.Identifier）</b>。这些属性本身未必是异常——请只勾选你确实想清除的项目。清除网络来源标记后，Windows 打开这些下载文件时不再提示「来自网络」，请确认你了解这一点再勾选。这里不改 NTFS 访问权限，也不是通用的权限修复工具。</p>
+  <div class="bar"><label><input type="checkbox" id="fixReadonly" style="width:auto"> 清除只读属性</label><label><input type="checkbox" id="fixHidden" style="width:auto"> 清除普通隐藏属性</label><label><input type="checkbox" id="fixZone" style="width:auto"> 清除 Zone.Identifier（网络来源标记）</label><button onclick="runRepair()">执行所选属性修复</button></div>
   <div class="pbar"><div class="pfill" id="repairFill"></div></div><p class="muted" id="repairProg">尚未开始。</p>
   <div id="repairResult" class="scrollbox"></div></section></div>
 <div class="panel hidden" id="panel-diag" role="tabpanel" aria-labelledby="tab-diag"><section><h2>诊断信息</h2>
   <div class="bar"><button onclick="makePlan(true)">重新扫描异常项</button><button class="secondary" onclick="loadHistory()">刷新历史</button><span class="sp"></span><span class="muted">只读信息；整理前不用看，异常项来自最近一次扫描。</span></div>
   <h3>异常项（这些文件不会被动）</h3><div id="issues" class="scrollbox" tabindex="0" role="region" aria-label="异常项清单"></div>
   <h3>规则分类计数与边界检查</h3><div id="ruleStats" class="scrollbox"></div><div id="boundaryNote"></div>
-  <h3>任务与报告历史（最近 50 条）</h3><div id="history" class="scrollbox"></div>
+  <h3 id="historyTitle">任务与报告历史（最近 50 条）</h3><div id="history" class="scrollbox"></div>
   <label for="manualUndoPath">旧事务日志路径（也可用于历史列表之外的任务）</label><div class="row"><input id="manualUndoPath" type="text" placeholder="粘贴 transaction_log.jsonl 的完整路径"><button class="secondary" id="manualUndoBtn">按日志撤销</button></div>
   <div class="task-progress idle"><div class="pbar"><div class="pfill" id="historyUndoFill"></div></div><p class="muted" id="historyUndoProg">尚未撤销。</p></div><div id="historyUndoResult" class="scrollbox"></div>
   <h3>健康检查</h3><div id="health"></div></section></div>
@@ -253,7 +307,21 @@ const ISSUE_TEXT = {
 };
 function esc(s){return String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function fmtBytes(n){n=Number(n||0);if(!n)return '0 B';const u=['B','KB','MB','GB','TB'];let i=0,v=n;while(v>=1024&&i<u.length-1){v/=1024;i++;}return (i?(v.toFixed(1)):(v.toFixed(0)))+' '+u[i];}
-function pathCell(p){return '<code>'+esc(String(p).split('\\\\').join(' › '))+'</code>';}
+function fmtCount(n){return Number(n||0).toLocaleString('zh-CN');}
+// 路径分三段显示：目录段灰色、文件名加粗；超过 5 段时中间用「…」收起，首尾各留两段，避免长路径把表格撑高。
+function splitPath(p){
+  const parts = String(p ?? '').split(/ › |\\\\/).filter(x=>x!=='');
+  const name = parts.length ? parts.pop() : '';
+  let shown = parts;
+  if(parts.length > 4){ shown = parts.slice(0,2).concat(['…'], parts.slice(-2)); }
+  return {dir: shown, name: name};
+}
+function pathCell(p, full){
+  const s = splitPath(p);
+  const head = s.dir.length ? '<span class="pdir">'+esc(s.dir.join(' › '))+' › </span>' : '';
+  const title = full ? ' title="'+esc(full)+'"' : (p && String(p).length > 60 ? ' title="'+esc(p)+'"' : '');
+  return '<code class="pcell"'+title+(full ? ' data-copy="'+esc(full)+'"' : '')+'>'+head+'<b>'+esc(s.name)+'</b></code>';
+}
 function fileName(p){const s=String(p);return s.slice(Math.max(s.lastIndexOf('\\\\'),s.lastIndexOf('/'))+1)||s;}
 function issueText(code,message){return ISSUE_TEXT[code] || message || code || '';}
 async function api(path, body){
@@ -361,15 +429,19 @@ function showModal(opts){
     if(opts.danger) noBtn.focus(); else okBtn.focus();
   });
 }
+let rootFree = null;   // 源目录所在盘可用空间（validate-root 返回），null = 未知
+let recentRoots = [];
 async function validateRoot(){
   const hint = document.getElementById('rootHint');
   const raw = root.value.trim();
-  if(!raw){ hint.textContent = ''; hint.className='roothint'; return; }
+  if(!raw){ hint.textContent = ''; hint.className='roothint'; rootFree = null; renderRecent(); renderModeCard(); return; }
   try{
     const data = await api('/api/validate-root',{path:raw});
-    if(data.ok){ hint.textContent = '✓ 目录存在'+(data.resolved && data.resolved!==raw ? '：'+data.resolved : ''); hint.className='roothint ok'; }
+    rootFree = (typeof data.free_bytes === 'number') ? data.free_bytes : null;
+    if(data.ok){ hint.textContent = '✓ 目录存在'+(data.resolved && data.resolved!==raw ? '：'+data.resolved : '')+(rootFree!==null ? '（所在盘剩余 '+fmtBytes(rootFree)+'）' : ''); hint.className='roothint ok'; }
     else { hint.textContent = '✗ '+data.error; hint.className='roothint err'; }
-  }catch(e){ hint.textContent = '✗ '+e.message; hint.className='roothint err'; }
+  }catch(e){ rootFree = null; hint.textContent = '✗ '+e.message; hint.className='roothint err'; }
+  renderRecent(); renderModeCard();
 }
 function cleanPath(v){ return String(v||'').trim().replace(/^["']+/,'').replace(/["']+$/,''); }
 function dropPath(e){
@@ -386,7 +458,58 @@ root.addEventListener('blur', ()=>{ if(root.value!==root.value.trim() || /^["']/
 root.addEventListener('dragover', e=>{ e.preventDefault(); });
 root.addEventListener('drop', dropPath);
 root.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); makePlan(); } });
-output.addEventListener('blur', ()=>{ output.value = cleanPath(output.value); });
+output.addEventListener('blur', ()=>{ output.value = cleanPath(output.value); renderModeCard(); });
+output.addEventListener('change', renderModeCard);
+
+// 最近目录：只列出成功用过的目录（服务端配置），点击即填入；× 只从列表移除，不动磁盘。
+async function refreshRecent(){
+  try{
+    const data = await fetch('/api/config').then(r=>r.json());
+    recentRoots = Array.isArray(data.recent_roots) ? data.recent_roots : [];
+  }
+  catch(_){ recentRoots = []; }
+  renderRecent();
+}
+function samePath(a, b){ return cleanPath(a).replace(/[\\/]+$/,'').toLowerCase() === cleanPath(b).replace(/[\\/]+$/,'').toLowerCase(); }
+function renderRecent(){
+  const box = document.getElementById('recentRoots');
+  if(!recentRoots.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '<span class="recent-label">最近：</span>' + recentRoots.map(p =>
+    '<button type="button" class="chip'+(samePath(p, root.value)?' current':'')+'" data-recent="'+esc(p)+'" title="点此填入：'+esc(p)+'">'+esc(p)+'</button>'
+    + '<button type="button" class="rm" data-forget="'+esc(p)+'" title="从最近目录移除（不影响磁盘）" aria-label="移除最近目录 '+esc(p)+'">×</button>'
+  ).join('');
+  box.querySelectorAll('[data-recent]').forEach(b=>b.addEventListener('click', ()=>{ root.value = b.dataset.recent; root.focus(); validateRoot(); say('已填入最近使用的目录，点「试运行」重新扫描。'); }));
+  box.querySelectorAll('[data-forget]').forEach(b=>b.addEventListener('click', ()=>forgetRecent(b.dataset.forget)));
+}
+async function forgetRecent(p){
+  try{ const data = await api('/api/config/recent',{path:p}); recentRoots = Array.isArray(data.recent_roots) ? data.recent_roots : []; renderRecent(); }
+  catch(e){ say('移除最近目录失败：'+e.message, true); }
+}
+
+// 整理方式说明卡：用一句话讲清两种方式的后果，并把「目标盘剩余 / 预计占用」摆在选项旁边。
+function renderModeCard(){
+  const card = document.getElementById('modeCard');
+  const isCopy = execMode.value === 'copy';
+  const est = (lastPlan && lastPlan.estimated_space) ? lastPlan.estimated_space : 0;
+  const free = (lastPlan && typeof lastPlan.target_free_bytes === 'number' && planMode === execMode.value) ? lastPlan.target_free_bytes
+    : (isCopy ? null : rootFree);
+  const freeText = free === null ? '未知' : fmtBytes(free);
+  if(isCopy){
+    card.innerHTML = '<div class="mc-title">复制到输出目录：源目录一个字节都不改</div>'
+      + '<p class="mc-desc">把整理好的副本写进输出目录，原目录和里面的空壳文件夹原样保留。适合第一次用、想先看结果，或原目录还要留着继续做种。</p>'
+      + '<dl><dt>预计多占</dt><dd>'+(est ? fmtBytes(est)+'（按当前计划里的文件体积）' : '试运行后按文件体积计算')+'</dd>'
+      + '<dt>目标盘剩余</dt><dd>'+(cleanPath(output.value) ? esc(cleanPath(output.value))+' · ' : '')+freeText+'</dd>'
+      + '<dt>怎么回退</dt><dd>删掉输出目录即可</dd></dl>'
+      + (free !== null && est && free < est ? '<p class="mc-warn">目标盘剩余空间小于预计占用，复制可能中途失败。</p>' : '');
+  } else {
+    card.innerHTML = '<div class="mc-title">原地整理：直接在源目录里换位置</div>'
+      + '<p class="mc-desc">文件在资源包内部移动，因此变空的壳文件夹会被清掉。真正省掉层级，但源目录会变；执行前会再确认一次，执行后可按事务日志撤销。</p>'
+      + '<dl><dt>适合</dt><dd>已看过预览、确认结果没问题、想真正省掉层级</dd>'
+      + '<dt>空间</dt><dd>不额外占空间' + (free !== null ? '（所在盘剩余 '+freeText+'）' : '') + '</dd>'
+      + '<dt>撤销</dt><dd>按事务日志逐条还原；清掉的空壳文件夹会重建</dd></dl>'
+      + '<p class="mc-ok">不会移动或删除任何文件内容；只是换位置或改名。</p>';
+  }
+}
 const MODE_HINTS = {
   batch: '批量模式：源目录下每个子文件夹视为一个独立资源包，文件最多提到各自资源包根部，不会跨包移动。',
   single: '单个模式：整个源目录当成一个资源包，文件最高提到源目录根部。'
@@ -421,6 +544,7 @@ async function makePlanInner(stay){
     renderPlan(data); if(!stay){setTab('preview');}
     document.getElementById('steps').classList.add('hidden');
     say('计划已生成：文件 '+data.mapping_count+' 个，操作 '+data.operation_count+' 个，异常 '+(data.issue_total||0)+' 个。磁盘上还没有任何改动。');
+    refreshRecent(); renderModeCard();
   }catch(e){
     invalidatePlan();
     say('生成计划失败：'+e.message+'（上一份计划已失效，不再可执行）',true);
@@ -437,11 +561,14 @@ function invalidatePlan(){
 }
 function renderPlan(plan){
   filterMode='all';
+  previewGroups=[]; previewGroup=-1; previewOffset=0;   // 旧计划的包列表作废，避免切视图时拿旧包请求新计划
   const v = plan.display.readable;
   document.getElementById('summarySection').classList.remove('hidden');
   document.getElementById('headline').innerHTML = esc(v.headline);
   document.getElementById('cards').innerHTML = v.cards.map(c=>'<div class="card"><div class="metric-label">'+esc(c.label)+'</div><b>'+esc(c.value)+'</b><span>'+esc(c.hint)+'</span></div>').join('');
+  renderOutcome(v.outcome);
   document.getElementById('previewSection').classList.remove('hidden');
+  setView('table');
   document.getElementById('filters').innerHTML = [
     ['all','全部 '+v.counts.total],
     ['changed','只看会变的 '+v.counts.changed],
@@ -473,10 +600,93 @@ function rowHtml(g,r){
   const tag = r.renamed ? ' <span class="badge warn">改名</span>' : '';
   const depth = r.depth>=2 ? ' <span class="depth">藏了 '+r.depth+' 层</span>' : '';
   const SEP = String.fromCharCode(92);
-  const open = g.root_path ? g.root_path + SEP + String(r.before).split(' › ').join(SEP) : '';
+  const beforeParts = String(r.before).split(' › ').join(SEP);
+  const afterParts = String(r.after).split(' › ').join(SEP);
+  const open = g.root_path ? g.root_path + SEP + beforeParts : '';
+  // 整理后的完整路径：copy 模式落在「输出目录\同名资源包」下，与对照表的相对口径一致。
+  const afterBase = lastPlan && lastPlan.output_root ? lastPlan.output_root + SEP + (g.root_path ? g.root_path.split(SEP).pop() : '') : g.root_path;
+  const afterFull = afterBase ? afterBase + SEP + afterParts : '';
   return '<tr data-row data-open="'+esc(open)+'" data-changed="'+(r.changed?'1':'0')+'" data-renamed="'+(r.renamed?'1':'0')+'">'
-    + '<td>'+pathCell(r.before)+depth+'</td><td>'+pathCell(r.after)+tag+'</td><td>'+esc(r.action)+'</td>'
+    + '<td>'+pathCell(r.before, open)+depth+'</td><td>'+pathCell(r.after, afterFull)+tag+'</td><td>'+esc(r.action)+'</td>'
     + '<td>'+esc(r.rules.join('；')||'—')+'</td><td>'+esc(r.why)+'</td><td>'+esc(r.size)+'</td></tr>';
+}
+// 整理效果：层级、含文件的目录数、文件数守恒、同名处理、覆盖 0。数字全部来自冻结计划的映射，不在前端重算。
+function renderOutcome(o){
+  const box = document.getElementById('outcome'), note = document.getElementById('outcomeNote');
+  if(!o){ box.classList.add('hidden'); note.classList.add('hidden'); return; }
+  const pair = (a, b)=> '<b><span class="before">'+fmtCount(a)+'</span><span class="arrow">→</span><span class="after">'+fmtCount(b)+'</span></b>';
+  const single = (v, suffix)=> '<b><span class="after">'+fmtCount(v)+(suffix||'')+'</span></b>';
+  const metrics = [
+    ['文件层级（最深）', pair(o.depth_before, o.depth_after), '文件离资源包根部最多隔几层文件夹'],
+    ['含文件的目录', pair(o.dirs_before, o.dirs_after), '只数装着文件的目录；纯空壳另算'],
+    ['文件数量', pair(o.files, o.files), '整理前后必须一个不少'],
+    ['同名处理', single(o.renamed), '撞名时加来源目录前缀，绝不覆盖'],
+    ['覆盖已有文件', single(o.overwrites), '规则保证：目标已有文件就改名或跳过'],
+  ];
+  box.innerHTML = metrics.map(m=>'<div><div class="metric-label">'+esc(m[0])+'</div>'+m[1]+'<span>'+esc(m[2])+'</span></div>').join('');
+  box.classList.remove('hidden');
+  note.textContent = o.note || '';
+  note.classList.remove('hidden');
+}
+// 预览视图：路径对照表（逐文件）与目录树对照（按包，两棵树并排）。目录树按需向后端取，切换资源包时重取。
+let viewMode = 'table', treeRequest = 0;
+function setView(v){
+  viewMode = v === 'tree' ? 'tree' : 'table';
+  document.querySelectorAll('#viewSwitch .chip').forEach(b=>{
+    const on = b.dataset.view === viewMode;
+    b.classList.toggle('active', on); b.setAttribute('aria-pressed', on?'true':'false');
+  });
+  const tree = document.getElementById('treeView');
+  tree.classList.toggle('hidden', viewMode!=='tree');
+  document.getElementById('preview').classList.toggle('hidden', viewMode==='tree');
+  document.getElementById('pageNav').classList.toggle('hidden', viewMode==='tree');
+  if(viewMode==='tree') renderTree();
+  else if(lastPlan && previewGroup>=0) showPreviewPage(previewOffset);   // 回到表格视图时补拉当前页
+}
+document.querySelectorAll('#viewSwitch .chip').forEach(b=>b.addEventListener('click', ()=>setView(b.dataset.view)));
+async function renderTree(){
+  const box = document.getElementById('treeView');
+  const g = previewGroups[previewGroup];
+  if(!g){ box.innerHTML = '<p class="muted">当前筛选下没有资源包。</p>'; return; }
+  const req = ++treeRequest;
+  box.innerHTML = '<p class="muted">正在生成「'+esc(g.root_name)+'」的目录树对照…</p>';
+  try{
+    const data = await api('/api/plan/tree',{plan_id:currentPlanId,root:g.root_path});
+    if(req !== treeRequest) return;   // 用户已切到别的包，丢弃过期响应
+    box.innerHTML = treeSide('整理前', data.before, data, 'before') + treeSide('整理后', data.after, data, 'after');
+  }catch(e){ if(req === treeRequest) box.innerHTML = '<p class="error">'+esc(e.message)+'</p>'; }
+}
+function treeParent(path){ const i = Math.max(path.lastIndexOf(String.fromCharCode(92)), path.lastIndexOf('/')); return i > 0 ? path.slice(0, i) : ''; }
+function treeSide(title, side, data, which){
+  const nodes = {}, order = [];
+  side.dirs.forEach(d=>{ nodes[d.path || ''] = {d:d, children:[]}; order.push(d.path || ''); });
+  if(!nodes['']){ nodes[''] = {d:{path:'', depth:0, files:0}, children:[]}; order.unshift(''); }   // 根目录自身不放文件时也要有根节点，两栏才有共同起点
+  order.forEach(key=>{ const parent = treeParent(key); if(key && nodes[parent]) nodes[parent].children.push(nodes[key]); });
+  if(which==='after' && data.mode==='move'){
+    // 整理前会因此变空的目录，在整理后一栏以灰色划线幽灵条目保留位置，两栏才能逐项对照。
+    (data.before.dirs||[]).filter(d=>d.moving && d.moving>=d.files).forEach(d=>{
+      let parent = treeParent(d.path);
+      while(parent && !nodes[parent]) parent = treeParent(parent);
+      const ghost = {d:{path:d.path, depth:d.depth, files:0, ghost:true, name:d.path.split(/[\\/]/).pop()}, children:[]};
+      nodes[parent || ''].children.push(ghost);
+    });
+  }
+  const renderNode = (node, depth)=>{
+    const d = node.d;
+    const isRoot = !d.path;
+    const label = isRoot ? esc(data.root_name)+(which==='after' && data.mode==='copy' ? '（输出目录中的副本）' : '') : esc(d.path.split(/[\\/]/).pop());
+    const badge = which==='before'
+      ? (d.moving ? (d.moving>=d.files ? ' <span class="badge warn">将变空</span>' : ' <span class="badge warn">'+d.moving+' 个移出</span>') : '')
+      : (d.arriving ? ' <span class="badge ok">'+d.arriving+' 个移入</span>' : '');
+    const names = (data.show_names && d.names && d.names.length) ? '<div class="names">'+d.names.map(n=>esc(n)).join(' · ')+(d.files>d.names.length?' · …':'')+'</div>' : '';
+    const inner = d.ghost ? '<span class="dir ghost">'+esc(d.name)+'</span><span class="cnt">已清掉的空壳</span>'
+      : '<span class="dir">'+label+'</span>'+(d.files ? '<span class="cnt">'+fmtCount(d.files)+' 个文件</span>' : '')+badge+names;
+    if(!node.children.length) return '<li>'+inner+'</li>';
+    return '<li><details'+(depth<2?' open':'')+'><summary>'+inner+'</summary><ul>'+node.children.map(c=>renderNode(c, depth+1)).join('')+'</ul></details></li>';   // 默认展开两层：套娃结构一眼可见
+  };
+  const roots = order.map(k=>nodes[k]).filter(n=>!(n.d.path && nodes[treeParent(n.d.path)]));
+  const truncated = side.truncated ? '<p class="tree-note">目录太多，只列出前 '+side.dirs.length+' 个（共 '+fmtCount(side.total)+' 个）；完整清单请用路径对照表。</p>' : '';
+  return '<div><h4>'+title+' · 最深 '+side.max_depth+' 层</h4><div class="tree-body"><ul>'+roots.map(n=>renderNode(n, 0)).join('')+'</ul></div>'+truncated+'</div>';
 }
 // 固定页大小，不累计 DOM 或历史文件行；资源包导航仅保留当前一段选项。
 const PREVIEW_PAGE = 80, GROUP_OPTIONS = 100;
@@ -525,6 +735,7 @@ function pageControls(total,offset,loading){
 async function showPreviewPage(offset){
   const request=++previewRequest, planId=currentPlanId, g=previewGroups[previewGroup], kind=filterMode;
   const box=document.getElementById('preview');
+  if(viewMode==='tree'){ pageControls(0,offset,false); renderTree(); return; }   // 目录树视图不需要逐文件明细
   if(!g){box.innerHTML='<p class="muted">当前筛选没有匹配文件。</p>';pageControls(0,0,false);return;}
   pageControls(0,offset,true);
   box.innerHTML='<p class="muted">正在加载文件明细…</p>';
@@ -583,7 +794,7 @@ const runDuplicate = guard(async function runDuplicate(){
   const prog = trackProgress('dupFill', 'dupProg');
   try{
     const data = await api('/api/duplicates',{selected_root:requestedRoot,level:dupLevel.value,verify:true,view:'paged',progress_key:prog.key});
-    lastDup = data; await renderDup(data, requestedRoot);
+    lastDup = data; await renderDup(data, requestedRoot); refreshRecent();
   }catch(e){ prog.fail(); document.getElementById('dupResult').innerHTML = '<p class="error">'+esc(e.message)+'</p>'; say(e.message,true); }
   finally{ prog.stop(); }
 });
@@ -595,7 +806,7 @@ function clearDuplicateState(){
 async function renderDup(data, requestedRoot=cleanPath(root.value)){
   dupState={data,requestedRoot,eligible:new Map(),selected:new Map(),request:0,loading:false,current:null};
   dupGroup=0;dupOffset=0;
-  document.getElementById('dupTools').innerHTML = '<button class="ghost" onclick="checkAll(true)">全选本页可删副本</button><button class="ghost" onclick="checkAll(false)">取消全部勾选</button><button class="danger" onclick="deleteSelected()">删除所选副本</button>';
+  document.getElementById('dupTools').innerHTML = '<button class="ghost" onclick="checkAll(true)">全选本页可删副本</button><button class="ghost" onclick="checkAll(false)">取消本页勾选</button><button class="ghost" onclick="showSelectedList()">查看已选清单</button><button class="ghost" onclick="clearSelection()">清空跨页选择</button><button class="danger" onclick="deleteSelected()">删除所选副本</button>';
   await renderDupPage(0,0);
 }
 async function renderDupPage(index,offset){
@@ -670,9 +881,32 @@ function checkAll(on){
   document.querySelectorAll('#dupResult .delbox').forEach(b=>{b.checked=on;});updateSelNote();
 }
 function updateSelNote(){
-  const n=dupState?dupState.selected.size:0;
   const el=document.getElementById('dupSelNote');
-  if(el)el.textContent=n?('跨页已选 '+n+' 个'):'';
+  if(!el) return;
+  const n=dupState?dupState.selected.size:0;
+  if(!n){ el.textContent=''; el.classList.remove('sel-summary'); return; }
+  const onPage=document.querySelectorAll('#dupResult .delbox:checked').length;
+  const groups=new Set([...dupState.selected.values()].map(e=>e.group)).size;
+  el.textContent='本页已选 '+onPage+' 个 · 跨页累计 '+n+' 个 · 涉及 '+groups+' 组';
+  el.classList.add('sel-summary');
+  el.title='勾选状态跨页保留；「查看已选清单」可核对全部已选副本';
+}
+function showSelectedList(){
+  const entries=collect();
+  if(!entries.length){ say('还没有勾选任何副本。',true); return; }
+  const byGroup={};
+  entries.forEach(e=>{ (byGroup[e.group]=byGroup[e.group]||[]).push(e); });
+  const body='<p>共 <b>'+entries.length+'</b> 个副本，分布在 '+Object.keys(byGroup).length+' 个重复组：</p>'
+    +'<ul style="padding-left:18px;margin:6px 0;max-height:50vh;overflow:auto">'+entries.map(e=>'<li><code style="overflow-wrap:anywhere">'+esc(e.path)+'</code></li>').join('')+'</ul>'
+    +'<p class="muted">关闭此窗口不会改变勾选；要全部取消请点「清空选择」。</p>';
+  showModal({title:'已勾选的副本清单', body, confirmText:'知道了'});
+}
+function clearSelection(){
+  if(!dupState) return;
+  dupState.selected.clear();
+  document.querySelectorAll('#dupResult .delbox').forEach(b=>{b.checked=false;});
+  updateSelNote();
+  say('已清空全部勾选（跨页）。');
 }
 function collect(groupId=null){
   if(!dupState||dupState.loading)return [];
@@ -722,14 +956,14 @@ const runRepair = guard(async function runRepair(){
     return;
   }
   const prog = trackProgress('repairFill', 'repairProg');
-  say('正在执行权限修复...');
+  say('正在执行文件属性修复...');
   try{
     const data = await api('/api/repair',{selected_root:cleanPath(root.value),clear_readonly:fixReadonly.checked,clear_hidden:fixHidden.checked,clear_zone_identifier:fixZone.checked,progress_key:prog.key});
     const bad = data.rows || [];
     mountPagedTable('repairResult',bad,['path','action','status','message'],['文件','动作','状态','说明'],
       {prefix:bad.length?'<div class="headline">检查 '+data.checked+' 项，异常 '+bad.length+' 项（正常项略）。</div>':'',
        empty:'检查 '+data.checked+' 项，全部正常，没有需要列出的异常。'});
-    say('权限修复完成：检查 '+data.checked+' 项，异常 '+bad.length+' 项。');
+    say('文件属性修复完成：检查 '+data.checked+' 项，异常 '+bad.length+' 项。'); refreshRecent();
   }catch(e){ prog.fail(); say(e.message,true); }
   finally{ prog.stop(); }
 });
@@ -741,9 +975,14 @@ const executePlan = guard(async function executePlan(){
 async function executeCopy(){
   if(!cleanPath(output.value)){ say('复制方式要先填输出目录。',true); return; }
   const c = ((lastPlan && lastPlan.display && lastPlan.display.readable) || {}).counts || {};
+  const est = (lastPlan && lastPlan.estimated_space) || 0;
+  const free = lastPlan && typeof lastPlan.target_free_bytes === 'number' ? lastPlan.target_free_bytes : null;
   const ok = await showModal({
     title:'确认复制到输出目录？',
-    body:'<p>会把整理后的副本写入：<br><code>'+esc(cleanPath(output.value))+'</code></p><p>源目录<b>一个字节都不改</b>，也不删任何文件夹；代价是多占一份空间（约 ' + fmtBytes(lastPlan && lastPlan.estimated_space || 0) + '），回退就是删掉输出目录。</p>',
+    body:'<p>会把整理好的副本写入：<br><code>'+esc(cleanPath(output.value))+'</code></p>'
+      +'<p>复制 <b>'+fmtCount(c.total||0)+' 个文件</b>（其中 '+(c.moved||0)+' 个在副本里换位置，'+(c.renamed||0)+' 个改名），预计占用约 <b>'+fmtBytes(est)+'</b>。</p>'
+      +'<p>目标盘剩余 <b>'+(free===null?'未知':fmtBytes(free))+'</b>'+(free!==null && est && free<est?' <span class="error">——小于预计占用，可能中途失败</span>':'')+'。</p>'
+      +'<p>原始文件<b>不会被移动或删除</b>，源目录里的空壳文件夹也会原样保留；回退只需删掉输出目录。</p>',
     confirmText:'确认复制'
   });
   if(!ok) return;
@@ -765,7 +1004,9 @@ async function executeMove(){
   const c = ((lastPlan && lastPlan.display && lastPlan.display.readable) || {}).counts || {};
   const ok = await showModal({
     title:'确认原地整理？',
-    body:'<p>会换位置的文件：<b>'+ (c.moved||0) +' 个</b><br>会清掉的空文件夹：<b>'+ (c.folders||0) +' 个</b></p><p>源目录会被修改，执行后会生成事务日志，可以用「撤销这次整理」还原（事务记录中可确认的空目录也会尝试重建）。</p>',
+    body:'<p>将在 <b>'+fmtCount(c.total||0)+' 个文件</b>中操作：<b>'+(c.moved||0)+' 个换位置</b>、<b>'+(c.renamed||0)+' 个改名</b>。<br>会清掉的空文件夹：<b>'+(c.folders||0)+' 个</b>（文件提走后因此变空的）。文件内容不会被修改。</p>'
+      +'<p><b>如果这个目录正在做种（BT/PT 客户端），或是媒体库正在扫描的目录</b>，请先在客户端里暂停任务再执行：文件换位置后，客户端需要重新校验，媒体库可能暂时找不到文件。</p>'
+      +'<p>执行会写入事务日志，之后可用「撤销这次整理」把文件搬回原处、重建被清掉的空文件夹。个别文件若被占用或没有权限，会跳过并列入异常项，不会强行处理。</p>',
     confirmText:'确认原地整理', danger:true
   });
   if(!ok) return;
@@ -864,22 +1105,42 @@ document.addEventListener('change', e=>{if(e.target&&e.target.classList.contains
 function reveal(path, select){ api('/api/reveal',{path:path,select:!!select}).catch(e=>say(e.message,true)); }
 document.addEventListener('dblclick', e=>{ const el = e.target.closest('[data-open]'); if(el){ e.preventDefault(); reveal(el.dataset.open,false); } });
 document.addEventListener('contextmenu', e=>{ const el = e.target.closest('[data-pick]'); if(el){ e.preventDefault(); reveal(el.dataset.pick,true); } });
+// 单击路径复制完整路径（只在能访问剪贴板时；失败不打断，提示改用手动复制）。
+document.addEventListener('click', e=>{
+  const cell = e.target.closest('[data-copy]');
+  if(!cell) return;
+  const text = cell.dataset.copy || '';
+  const done = ()=>say('已复制完整路径：'+text);
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, ()=>fallbackCopy(text, done)); }
+  else fallbackCopy(text, done);
+});
+function fallbackCopy(text, done){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); done(); }catch(_){ say('复制失败：请右键单元格手动复制。', true); }
+  document.body.removeChild(ta);
+}
 function updateWorkspaceMode(){
   const copying = execMode.value === 'copy';
   output.disabled = !copying;
   document.getElementById('outputHint').textContent = copying
     ? '整理后的文件将复制到这里，源目录内容保持不变。'
     : '原地整理会直接在源目录内调整文件位置。';
+  renderModeCard();
 }
 execMode.addEventListener('change', ()=>{ updateWorkspaceMode(); if(lastPlan && lastPlan.display) updateExecPanel(lastPlan.display.readable); });
 updateWorkspaceMode();
 fetch('/api/health').then(r=>r.json()).then(rows=>{ document.getElementById('health').innerHTML = table(rows,['name','ok','detail'],['检查项','结果','详情']); });
 fetch('/api/config').then(r=>r.json()).then(cfg=>{
+  recentRoots = Array.isArray(cfg.recent_roots) ? cfg.recent_roots : [];
+  renderRecent();
   if(!cfg.selected_root) return;
   root.value = cfg.selected_root;
   validateRoot();
   say('已从本地配置载入上次的源目录；试运行只读，不会改动磁盘上的任何东西。');
 }).catch(()=>{});
+renderModeCard();
 const TAB_KEYS = ['preview','dup','repair','diag'];
 document.getElementById('tabs').setAttribute('role','tablist');
 function setTab(name){
@@ -891,6 +1152,13 @@ function setTab(name){
   });
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('hidden',p.id!=='panel-'+name));
   if(name==='diag')loadHistory();
+}
+// 任务历史一级入口：页头按钮直达诊断页签的历史区块（历史本身仍只存一份，不另造页面）。
+function openHistory(){
+  setTab('diag');
+  const title = document.getElementById('historyTitle');
+  if(title) title.scrollIntoView({block:'start'});
+  loadHistory();
 }
 document.querySelectorAll('#tabs .tab').forEach((t,i)=>{
   t.addEventListener('click',()=>setTab(t.dataset.tab));

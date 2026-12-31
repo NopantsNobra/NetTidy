@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import os
 import threading
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 APP_NAME = "理巢 NestTidy"
@@ -46,7 +46,12 @@ APP_NAME = "理巢 NestTidy"
 # 1.8.18：展示统计目录级缓存及减少临时列表。
 # 1.8.19：重复文件明细有界分页与跨页勾选。
 # 1.8.20：辅助结果表格统一有界分页。
-APP_VERSION = "1.14.0"
+# 1.15.0：操作体验专项 + 整理效果可视化第一切片（规则语义、计划/报告格式与 RULE_VERSION 均未变）——
+# 最近目录（配置新增 recent_roots，上限 8）；路径预检返回磁盘可用空间，计划载荷带目标盘可用空间；
+# 整理效果统计（层级、含文件目录数、文件数守恒、同名处理、覆盖 0）；按资源包的整理前后目录树对照
+# 端点 /api/plan/tree（从冻结计划映射派生，不在前端重推规则）；整理方式说明卡与重设计的执行确认；
+# 路径分色/单击复制；跨页选择汇总；任务历史一级入口；「权限修复」更名「文件属性修复」。
+APP_VERSION = "1.15.0"
 # v4：新增 R6——执行收尾清扫「移动完成后变空」的目录（不含资源根）；
 # undo 对 rmdir 行改为重建目录（可还原）。R0–R5 语义未变。
 # v3：R1 不再是终态（穿透后必须继续 R0-R4）；R5 增加「前缀无法区分时的路径短码兜底」；
@@ -76,14 +81,19 @@ OUTPUT_DIR_PREFIX = "理巢输出_"
 QUARANTINE_DIR_PREFIX = "理巢隔离_"
 
 CONFIG_FILE_NAME = "理巢配置.json"
-# 路线图 P1「最小化本地配置」：只放上次的源目录与端口。规则阈值、语义、排除编辑器一律不开放。
+# 路线图 P1「最小化本地配置」：只放上次的源目录、最近目录与端口。规则阈值、语义、排除编辑器一律不开放。
 _CONFIG_LOCK = threading.Lock()
+# 最近目录上限：首页只放一行可点的快捷入口，再多就得滚动，反而挡住源目录输入框。
+RECENT_ROOTS_LIMIT = 8
 
 
 @dataclass
 class LocalConfig:
     selected_root: str = ""
     port: int = DEFAULT_PORT
+    # v1.15.0：最近使用过的源目录（去重、最近在前）。selected_root 仍是「上一次」的权威字段，
+    # recent_roots[0] 与它保持一致；老配置文件没有该字段时按空列表处理，不报错。
+    recent_roots: list[str] = field(default_factory=list)
 
 
 def config_path(base_dir: str | Path | None = None) -> Path:
@@ -93,6 +103,22 @@ def config_path(base_dir: str | Path | None = None) -> Path:
 
 def _clean_root(raw: str) -> str:
     return raw.strip().strip('"').strip("'").strip()
+
+
+def _dedupe_roots(roots: list[str]) -> list[str]:
+    """去重保序；大小写与分隔符差异按 Windows 口径视为同一目录（normcase + abspath）。"""
+    seen: set[str] = set()
+    result: list[str] = []
+    for item in roots:
+        cleaned = _clean_root(item)
+        if not cleaned:
+            continue
+        key = os.path.normcase(os.path.abspath(cleaned))
+        if key in seen:
+            continue
+        seen.add(key)
+        result.append(cleaned)
+    return result
 
 
 def load_local_config(base_dir: str | Path | None = None) -> LocalConfig:
@@ -108,28 +134,45 @@ def load_local_config(base_dir: str | Path | None = None) -> LocalConfig:
         raise ValueError(f"配置文件必须是一个 JSON 对象：{path}")
     root = data.get("selected_root", "")
     port = data.get("port", DEFAULT_PORT)
+    recent = data.get("recent_roots", [])
     if not isinstance(root, str):
         raise ValueError(f"配置文件的 selected_root 必须是字符串：{path}")
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
         raise ValueError(f"配置文件的 port 必须是 1–65535 的整数：{path}")
-    return LocalConfig(selected_root=_clean_root(root), port=port)
+    if not isinstance(recent, list) or not all(isinstance(item, str) for item in recent):
+        raise ValueError(f"配置文件的 recent_roots 必须是字符串数组：{path}")
+    return LocalConfig(selected_root=_clean_root(root), port=port,
+                       recent_roots=_dedupe_roots(recent)[:RECENT_ROOTS_LIMIT])
 
 
 def save_local_config(config: LocalConfig, base_dir: str | Path | None = None) -> Path:
     """原子写回（临时文件 + replace），进程被杀也不会留下半个 JSON。"""
     path = config_path(base_dir)
     tmp = path.with_name(path.name + ".tmp")
-    payload = {"selected_root": config.selected_root, "port": config.port}
+    payload = {"selected_root": config.selected_root, "port": config.port,
+               "recent_roots": _dedupe_roots(config.recent_roots)[:RECENT_ROOTS_LIMIT]}
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, path)
     return path
 
 
 def remember_selected_root(root: str, base_dir: str | Path | None = None) -> Path:
-    """试运行/诊断/修复成功后写回「上次的源目录」；端口保持文件里的值，不被启动参数覆盖。"""
+    """试运行/诊断/修复成功后写回「上次的源目录」，并把它提到最近目录首位；端口保持文件里的值。"""
     cleaned = _clean_root(root)
     if not cleaned:
         raise ValueError("不记录空源目录")
     with _CONFIG_LOCK:
-        config = replace(load_local_config(base_dir), selected_root=cleaned)
-        return save_local_config(config, base_dir)
+        config = load_local_config(base_dir)
+        recent = _dedupe_roots([cleaned, *config.recent_roots])[:RECENT_ROOTS_LIMIT]
+        return save_local_config(replace(config, selected_root=cleaned, recent_roots=recent), base_dir)
+
+
+def forget_recent_root(root: str, base_dir: str | Path | None = None) -> Path:
+    """从最近目录里移除一项（首页的 × 按钮）。不动 selected_root：它只由成功操作刷新。"""
+    cleaned = _clean_root(root)
+    with _CONFIG_LOCK:
+        config = load_local_config(base_dir)
+        key = os.path.normcase(os.path.abspath(cleaned)) if cleaned else None
+        recent = [item for item in config.recent_roots
+                  if key is None or os.path.normcase(os.path.abspath(item)) != key]
+        return save_local_config(replace(config, recent_roots=recent), base_dir)

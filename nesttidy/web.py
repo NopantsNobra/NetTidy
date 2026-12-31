@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import errno
 import json
+import shutil
 import socket
 import sqlite3
 import subprocess
@@ -16,7 +17,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from uuid import uuid4
 
-from .config import REPORT_DIR_NAME, load_local_config, remember_selected_root
+from .config import REPORT_DIR_NAME, forget_recent_root, load_local_config, remember_selected_root
 from .duplicate import DuplicateGroup, DuplicateRow, PHASE1_METHOD, detect_duplicates, group_rows, summarize
 from .executor import DeleteEntry, delete_duplicates, execute_plan
 from .healthcheck import run_healthcheck
@@ -25,7 +26,7 @@ from .model import MappingEntry, OperationPlan
 from .planner import build_plan
 from .recovery import rows_as_dicts, undo_transaction
 from .repair import repair_permissions
-from .reports import _row_flags, build_mapping_index, plan_display_stats, readable_group_rows, write_plan_report, new_report_dir
+from .reports import _row_flags, build_mapping_index, package_tree, plan_display_stats, readable_group_rows, write_plan_report, new_report_dir
 from .storage import list_history, record_execution
 from .ui import INDEX_HTML
 
@@ -124,6 +125,15 @@ class PlanRegistry:
             raise ValueError("计划不存在或已被淘汰，请重新生成试运行计划")
         return readable_group_rows(plan, root, offset, limit, index=holder.filtered(plan, root, kind))
 
+    def tree(self, plan_id: str, root: str, limit: int) -> dict:
+        """目录树对照与分页共用同一份惰性索引；计划被淘汰后同样要求重新试运行。"""
+        with self._lock:
+            plan = self._plans.get(plan_id)
+            holder = self._pages.get(plan_id)
+        if plan is None or holder is None:
+            raise ValueError("计划不存在或已被淘汰，请重新生成试运行计划")
+        return package_tree(plan, root, limit, index=holder.get(plan))
+
     def claim(self, plan_id: str) -> OperationPlan:
         """首次实际执行前原子消耗计划；终态不随 progress_key 淘汰重置。"""
         with self._lock:
@@ -219,10 +229,30 @@ FOLDER_LIMIT = 300      # 空文件夹清单同样截断
 ISSUE_LIMIT = 200       # 异常项同样只下发前若干条，余下按总数提示
 DUPLICATE_ROW_LIMIT = 400
 ROW_TOTAL = 1500        # 所有资源包合计下发行数上限：280 个包各 80 行也有 2 万行，浏览器照样卡
+TREE_DIR_LIMIT = 2000   # 目录树对照每侧最多下发的目录数：按目录而非文件计数，超出的包用路径对照表核查
+
+
+def _free_bytes(raw: str | None) -> int | None:
+    """目标盘可用空间；路径尚不存在（如还没建的输出目录）时沿父目录向上找第一个存在的祖先。
+    取不到（权限、网络盘异常）返回 None，前端显示「未知」而不是伪造 0。"""
+    path = Path(str(raw or "").strip().strip('"').strip("'")) if raw else None
+    if path is None or not path.is_absolute():
+        return None
+    probe = path
+    while True:
+        try:
+            return shutil.disk_usage(probe).free
+        except OSError:
+            parent = probe.parent
+            if parent == probe:
+                return None
+            probe = parent
 
 
 def _plan_payload(plan: OperationPlan, summary_only: bool = False) -> dict:
     """下发精简计划：mappings 一条不下发（28 万条就是上百 MB JSON），operations/issues 截断，明细走 /api/plan/rows 分页。"""
+    # 整理会写到哪里：copy 看输出目录所在盘，move 看源目录所在盘（move 不额外占空间，但撤销日志写在启动目录）。
+    target = plan.output_root or plan.selected_root
     return {
         "plan_id": plan.plan_id,
         "app_version": plan.app_version,
@@ -241,6 +271,7 @@ def _plan_payload(plan: OperationPlan, summary_only: bool = False) -> dict:
         "created_at": plan.created_at,
         "frozen": plan.frozen,
         "estimated_space": plan.estimated_space,
+        "target_free_bytes": _free_bytes(target),
         "display": plan_display_stats(plan, ROW_LIMIT, FOLDER_LIMIT, ROW_TOTAL, summary_only=summary_only),
     }
 
@@ -560,9 +591,9 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 config = load_local_config()
             except ValueError as exc:
-                self.send_json({"selected_root": "", "error": str(exc)}, status=400)
+                self.send_json({"selected_root": "", "recent_roots": [], "error": str(exc)}, status=400)
             else:
-                self.send_json({"selected_root": config.selected_root})
+                self.send_json({"selected_root": config.selected_root, "recent_roots": list(config.recent_roots)})
         elif self.path.startswith("/api/progress"):
             key = (parse_qs(urlparse(self.path).query).get("key") or [""])[0]
             self.send_json(_progress_slot(key))
@@ -645,6 +676,21 @@ class Handler(BaseHTTPRequestHandler):
                         str(body.get("filter") or "all"),
                     )
                 )
+            elif self.path == "/api/plan/tree":
+                # 目录树对照：从冻结计划的映射派生「整理前 / 整理后」两棵目录清单，不读盘、不重推规则。
+                self.send_json(
+                    PLANS.tree(
+                        _plan_id(body),
+                        str(body.get("root") or ""),
+                        max(1, min(int(body.get("limit") or TREE_DIR_LIMIT), TREE_DIR_LIMIT)),
+                    )
+                )
+            elif self.path == "/api/config/recent":
+                path = body.get("path")
+                if not isinstance(path, str) or not path.strip():
+                    raise ValueError("缺少要移除的目录路径")
+                forget_recent_root(path)
+                self.send_json({"recent_roots": list(load_local_config().recent_roots)})
             elif self.path == "/api/report":
                 key, progress = _track(body, "报告")
                 report_dir = write_plan_report(PLANS.get(_plan_id(body)), progress=progress)
@@ -764,7 +810,7 @@ class Handler(BaseHTTPRequestHandler):
                 EXECUTION_GUARD.release(guard_plan, guard_key, ok=not failed, token=guard_token)
 
     def validate_root_payload(self, body: dict) -> dict:
-        """输入框失焦预检：只判存在性，不扫描；空路径返回 ok=false 而非异常。"""
+        """输入框失焦预检：只判存在性与所在盘剩余空间，不扫描；空路径返回 ok=false 而非异常。"""
         raw = body.get("path")
         if not isinstance(raw, str) or not raw.strip():
             return {"ok": False, "error": "路径为空"}
@@ -772,11 +818,12 @@ class Handler(BaseHTTPRequestHandler):
         path = Path(cleaned)
         if not path.is_absolute():
             return {"ok": False, "error": "请使用完整路径（例如 D:\\下载\\资源包）"}
+        free = _free_bytes(cleaned)
         if not path.exists():
-            return {"ok": False, "error": "目录不存在"}
+            return {"ok": False, "error": "目录不存在", "free_bytes": free}
         if not path.is_dir():
-            return {"ok": False, "error": "这是一个文件，不是文件夹"}
-        return {"ok": True, "resolved": str(path.resolve())}
+            return {"ok": False, "error": "这是一个文件，不是文件夹", "free_bytes": free}
+        return {"ok": True, "resolved": str(path.resolve()), "free_bytes": free}
 
     def detect_duplicates_payload(self, body: dict, progress=None) -> dict:
         """两阶段诊断的统一出口：rows 供 CSV/明细，groups 供分组卡片与删除按钮。"""

@@ -4,7 +4,7 @@
 
 **An offline Windows folder organizer for downloads and local media libraries. See where every file will go before you decide to run anything.**
 
-![Version](https://img.shields.io/badge/version-1.14.0-166451)
+![Version](https://img.shields.io/badge/version-1.15.0-166451)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB)
 [![Windows regression](https://github.com/NopantsNobra/NetTidy/actions/workflows/windows-regression.yml/badge.svg?branch=main)](https://github.com/NopantsNobra/NetTidy/actions/workflows/windows-regression.yml)
 [![Browser smoke](https://github.com/NopantsNobra/NetTidy/actions/workflows/browser-smoke.yml/badge.svg?branch=main)](https://github.com/NopantsNobra/NetTidy/actions/workflows/browser-smoke.yml)
@@ -23,14 +23,15 @@ NestTidy applies fixed structural rules to strip redundant shell folders and lif
 
 | Feature | Description |
 | --- | --- |
-| Preview | Read-only scan producing a frozen plan, with each file's destination, action and reason |
+| Preview | Read-only scan producing a frozen plan, with each file's destination, action and reason; switch between the path table and a before/after directory tree |
+| Outcome summary | Depth, directories containing files, file-count conservation, renames and zero overwrites — all derived from the frozen plan |
 | Copy mode | Writes to a separate output directory, leaving the source untouched; ideal for first use and seeding |
-| In-place mode | Moves, renames and cleans empty folders inside each pack; confirmed before execution and undoable |
-| Duplicate files | Two-stage detection with full-signature verification; keep one per group, default recycle bin |
-| Permission repair | Clears read-only, hidden and Zone.Identifier attributes on demand |
-| Diagnostics and reports | Rule hits, anomalies, task history, plus CSV/JSON/Markdown reports |
+| In-place mode | Moves, renames and cleans empty folders inside each pack; confirmed before execution (with seeding/media-library reminders) and undoable |
+| Duplicate files | Two-stage detection with full-signature verification; keep one per group, default recycle bin; cross-page selection summary and list |
+| Attribute repair | Clears read-only, hidden and Zone.Identifier (mark-of-the-web) attributes on demand, with an explanation of the effects |
+| Diagnostics and reports | Rule hits, anomalies, task history (one click from the header), plus CSV/JSON/Markdown reports |
 
-The web UI offers four independent tabs, progress feedback and a narrow-screen layout. Rules, API contracts and execution boundaries are documented in the [product manual](docs/理巢_产品开发手册_v1.0.md) and the [rule reference](docs/规则对照表.md).
+The web UI offers four independent tabs, a recent-folders shortcut row, an execution-mode explainer with target disk free space, progress feedback and a narrow-screen layout. Rules, API contracts and execution boundaries are documented in the [product manual](docs/理巢_产品开发手册_v1.0.md) and the [rule reference](docs/规则对照表.md).
 
 ## Getting started
 
@@ -40,7 +41,7 @@ For the first run, choose copy mode with an output directory that does not conta
 
 ## Current status
 
-v1.14.0, rule version `P0-R0-R5-R6-v5`. Windows and Chromium CI pass on both supported Python versions; the maintainer has used it on real directories at the 200,000–300,000 file scale. Performance experiment methodology, unverified items and pending decisions are in the [roadmap](ROADMAP.md).
+v1.15.0, rule version `P0-R0-R5-R6-v5`. Windows and Chromium CI pass on both supported Python versions; the maintainer has used it on real directories at the 200,000–300,000 file scale. Performance experiment methodology, unverified items and pending decisions are in the [roadmap](ROADMAP.md).
 
 ## Project links
 
